@@ -11,6 +11,7 @@ import android.location.LocationManager
 import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.tapandpass.core.OutgoingFile
+import com.tapandpass.storage.FolderSink
 import com.tapandpass.storage.PickedFiles
 import com.tapandpass.ui.Actions
 import kotlin.concurrent.thread
@@ -32,10 +34,18 @@ abstract class ScreenActivity : ComponentActivity() {
         private set
     private var askedPermissions = false
 
+    /** File whose folder is being chosen; null when it is the one in the settings. */
+    private var folderFor: Int? = null
+
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        // Android limits how many it remembers, and the oldest one could be the folder in the settings.
+        if (controller.state.value.selected.isEmpty()) release(Intent.FLAG_GRANT_READ_URI_PERMISSION) { !DocumentsContract.isTreeUri(it) }
         // Keeps them readable even if Android recreates the screen when opening it over NFC.
         uris.forEach { runCatching { contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         addFiles(uris)
+    }
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) useFolder(uri)
     }
     private val askPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         refresh()
@@ -56,6 +66,7 @@ abstract class ScreenActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        folderFor = savedInstanceState?.getInt(FOLDER_FOR, -1)?.takeIf { it >= 0 }
         enableEdgeToEdge()
         refresh()
         // Neither rotating the screen nor coming back from Recents repeats the previous touch.
@@ -66,6 +77,11 @@ abstract class ScreenActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        folderFor?.let { outState.putInt(FOLDER_FOR, it) }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onStart() {
@@ -112,9 +128,29 @@ abstract class ScreenActivity : ComponentActivity() {
         }
     }
 
-    private fun open(action: String, data: Uri? = null) {
+    private fun chooseFolder(index: Int?) {
+        folderFor = index
         try {
-            startActivity(Intent(action, data))
+            pickFolder.launch(options.state.value.folder?.let { FolderSink.documentOf(it.uri) })
+        } catch (_: ActivityNotFoundException) {
+            controller.showNotice(Notice.NoPicker)
+        }
+    }
+
+    private fun useFolder(uri: Uri) {
+        runCatching { contentResolver.takePersistableUriPermission(uri, FOLDER_ACCESS) }
+        val folder = Folder(uri, FolderSink.nameOf(this, uri))
+        folderFor?.let { controller.saveTo(it, folder) } ?: options.setFolder(folder)
+        val used = controller.state.value.destinations.values.map { it.uri } + listOfNotNull(uri, options.state.value.folder?.uri)
+        release(FOLDER_ACCESS) { DocumentsContract.isTreeUri(it) && it !in used }
+    }
+
+    private fun release(access: Int, unused: (Uri) -> Boolean) = contentResolver.persistedUriPermissions.map { it.uri }.filter(unused)
+        .forEach { runCatching { contentResolver.releasePersistableUriPermission(it, access) } }
+
+    private fun open(action: String, data: Uri? = null, type: String? = null) {
+        try {
+            startActivity(Intent(action).setDataAndType(data, type))
         } catch (_: ActivityNotFoundException) {
             controller.showNotice(Notice.NoScreen)
         }
@@ -133,7 +169,17 @@ abstract class ScreenActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             controller.showNotice(Notice.NoPicker)
         }
-        override fun openDownloads() = open(DownloadManager.ACTION_VIEW_DOWNLOADS)
+        override fun openDownloads() {
+            val folder = controller.state.value.saved.singleOrNull()
+            if (folder == null) open(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            else open(Intent.ACTION_VIEW, FolderSink.documentOf(folder.uri), DocumentsContract.Document.MIME_TYPE_DIR)
+        }
+        override fun pickFolder() = chooseFolder(null)
+        override fun pickFolderFor(index: Int) = chooseFolder(index)
+        override fun useDownloads() = options.setFolder(null)
+        override fun setName(value: String) = options.setName(value)
+        override fun setChooseEach(value: Boolean) = options.setChooseEach(value)
+        override fun finishWelcome() = options.setWelcomed()
         override fun unselect(file: OutgoingFile) { controller.unselect(file) }
         override fun setBluetoothOnly(value: Boolean) { controller.setBluetoothOnly(value) }
         override fun send() = controller.send()
@@ -143,5 +189,10 @@ abstract class ScreenActivity : ComponentActivity() {
         override fun dismiss() = controller.dismissResult()
         override fun disconnect() = controller.disconnect()
         override fun clearNotice() { controller.clearNotice() }
+    }
+
+    private companion object {
+        const val FOLDER_FOR = "folderFor"
+        const val FOLDER_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }

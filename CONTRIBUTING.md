@@ -46,6 +46,7 @@ phones and note their models. Phone A has the app open:
 - When finished, both disconnect and don't join again by themselves
 - Tap the notification during a transfer: opens the card
 - Share from the gallery, keep going in background, and everything arrives
+- Choose another folder in Settings, and a different one for a single file: each lands where it should
 - Decline; cancel from each side; walk away halfway
 - Turn the screen off during a transfer
 

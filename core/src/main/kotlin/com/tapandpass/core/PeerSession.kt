@@ -20,8 +20,9 @@ interface IncomingFile {
 }
 
 interface FileSink {
-    fun freeSpace(): Long
-    fun create(info: FileInfo): IncomingFile
+    fun hasRoom(files: List<FileInfo>): Boolean
+    /** [index]: position of the file in the offer. */
+    fun create(index: Int, info: FileInfo): IncomingFile
 }
 
 /** Wi-Fi link for a single transfer. [close] must unblock any call in progress. */
@@ -125,7 +126,7 @@ class PeerSession(
             t
         }
         worker(t) {
-            if (sink.freeSpace() < t.total + SPACE_MARGIN) return@worker fail(t, FailReason.NO_SPACE)
+            if (!sink.hasRoom(t.files)) return@worker fail(t, FailReason.NO_SPACE)
             val wifi = t.wifiOffered && allowWifi
             channel.write(Message.encode(Message.Accept(t.id, wifi)))
             val data = (if (wifi) negotiateWifi(t) else null) ?: return@worker
@@ -264,7 +265,7 @@ class PeerSession(
                         t.nextFile++
                         t.remaining = t.files[m.index].size
                         t.digest.reset()
-                        t.incoming = sink.create(t.files[m.index])
+                        t.incoming = sink.create(m.index, t.files[m.index])
                         progress(t, m.index, 0, force = true)
                     }
                     is Message.Data -> {
@@ -425,7 +426,6 @@ class PeerSession(
 
     companion object {
         const val MAX_FILES = Message.MAX_FILES
-        private const val SPACE_MARGIN = 10L * 1024 * 1024
         private const val BLUETOOTH_CHUNK = 16 * 1024
         private const val WIFI_CHUNK = 128 * 1024
         private const val PROGRESS_INTERVAL = 250_000_000L

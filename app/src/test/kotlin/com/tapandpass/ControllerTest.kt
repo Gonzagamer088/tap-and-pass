@@ -62,9 +62,9 @@ class ControllerTest {
 
     private class Phone(name: String, transport: Transport = LocalTransport()) {
         val saved = CopyOnWriteArrayList<String>()
-        val c = TransferController("com.tapandpass", name, transport, object : FileSink {
-            override fun freeSpace() = Long.MAX_VALUE / 2
-            override fun create(info: FileInfo) = object : IncomingFile {
+        val c = TransferController("com.tapandpass", { name }, transport, object : FileSink {
+            override fun hasRoom(files: List<FileInfo>) = true
+            override fun create(index: Int, info: FileInfo) = object : IncomingFile {
                 val out = ByteArrayOutputStream()
                 override fun write(data: ByteArray, offset: Int, size: Int) = out.write(data, offset, size)
                 override fun commit() { saved += info.name }
@@ -143,6 +143,21 @@ class ControllerTest {
             p.c.dismissResult()
         }
         waitUntil { a.c.tagMessage != null && b.c.tagMessage != null }
+    }
+
+    @Test fun `the folders chosen for one offer are forgotten in the next`() {
+        val a = phone("Ana"); val b = phone("Luis")
+        val folder = Folder(android.net.Uri.EMPTY, "Photos")
+        b.c.saveTo(0, folder)
+        a.c.select(listOf(file("a.jpg"))); a.open(); val tag = a.tag(); b.c.onPeerTag(tag); b.open()
+        waitUntil { b.c.state.value.phase is Phase.Incoming }
+        assertTrue("nothing was on offer yet", b.c.state.value.destinations.isEmpty())
+        b.c.saveTo(0, folder); b.c.onSaved(folder)
+        waitUntil { b.c.state.value.destinations == mapOf(0 to folder) }
+        b.c.reject()
+        waitUntil { a.c.state.value.phase is Phase.Finished }
+        a.c.dismissResult(); a.c.send()
+        waitUntil { b.c.state.value.phase is Phase.Incoming && b.c.state.value.destinations.isEmpty() && b.c.state.value.saved.isEmpty() }
     }
 
     @Test fun `if both have files the connection lasts until both are sent`() {

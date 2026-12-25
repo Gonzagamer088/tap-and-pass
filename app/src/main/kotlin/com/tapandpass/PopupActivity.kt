@@ -41,7 +41,8 @@ class PopupActivity : ScreenActivity() {
         }
         setContent {
             val state by controller.state.collectAsStateWithLifecycle()
-            AppTheme { PopupScreen(state, missing, actions, sharing, ::leave) }
+            val choices by options.state.collectAsStateWithLifecycle()
+            AppTheme { PopupScreen(state, missing, actions, sharing, choices, ::leave) }
         }
         lifecycleScope.launch {
             controller.state.collect { if (hidden && !it.phase.isActive) finishAndRemoveTask() }

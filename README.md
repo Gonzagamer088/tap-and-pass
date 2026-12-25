@@ -62,7 +62,8 @@ If the first touch doesn't connect, move the phones: the NFC antenna's position 
    Android doesn't ask which app to use even if others support NFC.
 3. That phone finds the first one over Bluetooth LE and opens an L2CAP channel, without pairing.
 4. Everything is encrypted (ECDH P-256 + AES-256-GCM). Both phones show the same 4-digit code.
-5. Nothing is saved until the receiver taps Accept. Files go to `Download/TapAndPass`.
+5. Nothing is saved until the receiver taps Accept. Files go to `Download/TapAndPass`,
+   or to the folder you choose in Settings, where you can also ask to pick one for each file.
 
 `core/` holds the protocol in plain Kotlin; `app/` holds the Android part.
 

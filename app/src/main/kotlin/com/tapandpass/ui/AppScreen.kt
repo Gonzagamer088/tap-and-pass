@@ -2,6 +2,7 @@ package com.tapandpass.ui
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +45,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +71,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tapandpass.AppState
 import com.tapandpass.Connection
+import com.tapandpass.Folder
 import com.tapandpass.Missing
+import com.tapandpass.Options
 import com.tapandpass.R
 import com.tapandpass.core.FileInfo
 import com.tapandpass.core.OutgoingFile
@@ -85,10 +93,17 @@ interface Actions {
     fun disconnect()
     fun openDownloads()
     fun clearNotice()
+    fun pickFolder()
+    fun pickFolderFor(index: Int)
+    fun useDownloads()
+    fun setName(value: String)
+    fun setChooseEach(value: Boolean)
+    fun finishWelcome()
 }
 
 @Composable
-fun AppScreen(state: AppState, missing: Missing?, actions: Actions) {
+fun AppScreen(state: AppState, missing: Missing?, actions: Actions, options: Options = Options(welcomed = true)) {
+    var settings by rememberSaveable { mutableStateOf(false) }
     val view = LocalView.current
     val connected = state.connection is Connection.Connected
     LaunchedEffect(connected) {
@@ -99,15 +114,26 @@ fun AppScreen(state: AppState, missing: Missing?, actions: Actions) {
             state.notice?.let { NoticeBar(Texts.notice(it), actions::clearNotice) }
             val c = state.connection
             when (val p = state.phase) {
-                is Phase.Finished -> Finished(p, actions)
-                is Phase.Incoming -> Incoming(p, c, actions)
+                is Phase.Finished -> Finished(p, state.saved, actions)
+                is Phase.Incoming -> Incoming(p, c, state, options, actions)
                 is Phase.Offering -> Busy(stringResource(R.string.waiting_title), stringResource(R.string.waiting_detail, Texts.peer(c)), actions)
                 is Phase.Preparing -> Busy(stringResource(R.string.preparing_title), stringResource(R.string.preparing_detail), actions)
                 is Phase.Transferring -> Transferring(p, c, actions)
                 else -> when {
                     c is Connection.Connected -> Connected(state, c, actions)
+                    c == Connection.Waiting && !options.welcomed && missing != Missing.NFC_HARDWARE -> OptionsPage(
+                        stringResource(R.string.welcome_title, stringResource(R.string.app_name)), stringResource(R.string.welcome_detail),
+                        stringResource(R.string.continue_button), options, actions, actions::finishWelcome,
+                    )
+                    c == Connection.Waiting && settings -> {
+                        BackHandler { settings = false }
+                        OptionsPage(stringResource(R.string.settings), null, stringResource(R.string.done), options, actions) { settings = false }
+                    }
                     missing != null -> Setup(missing, actions)
-                    else -> Home(state, actions)
+                    else -> {
+                        if (c == Connection.Waiting) TextButton({ settings = true }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.settings)) }
+                        Home(state, actions)
+                    }
                 }
             }
         }
@@ -116,7 +142,7 @@ fun AppScreen(state: AppState, missing: Missing?, actions: Actions) {
 
 /** Bottom card. Tapping outside closes it, unless there is an offer to answer. */
 @Composable
-fun PopupScreen(state: AppState, missing: Missing?, actions: Actions, sharing: Boolean, close: () -> Unit) {
+fun PopupScreen(state: AppState, missing: Missing?, actions: Actions, sharing: Boolean, options: Options = Options(), close: () -> Unit) {
     val view = LocalView.current
     val c = state.connection
     LaunchedEffect(c is Connection.Connected) {
@@ -135,8 +161,8 @@ fun PopupScreen(state: AppState, missing: Missing?, actions: Actions, sharing: B
             ) {
                 Column(Modifier.padding(24.dp)) {
                     when (val p = state.phase) {
-                        is Phase.Finished -> Finished(p, actions)
-                        is Phase.Incoming -> Incoming(p, c, actions)
+                        is Phase.Finished -> Finished(p, state.saved, actions)
+                        is Phase.Incoming -> Incoming(p, c, state, options, actions)
                         is Phase.Offering -> Busy(stringResource(R.string.waiting_title), stringResource(R.string.waiting_detail, Texts.peer(c)), actions)
                         is Phase.Preparing -> Busy(stringResource(R.string.preparing_title), stringResource(R.string.preparing_detail), actions)
                         is Phase.Transferring -> Transferring(p, c, actions, hide = close)
@@ -195,7 +221,7 @@ private fun ColumnScope.Connected(state: AppState, c: Connection.Connected, acti
 }
 
 @Composable
-private fun ColumnScope.Incoming(p: Phase.Incoming, c: Connection, actions: Actions) = Page(
+private fun ColumnScope.Incoming(p: Phase.Incoming, c: Connection, state: AppState, options: Options, actions: Actions) = Page(
     buttons = {
         PrimaryButton(stringResource(R.string.accept), actions::accept)
         SecondaryButton(stringResource(R.string.reject), actions::reject)
@@ -204,7 +230,13 @@ private fun ColumnScope.Incoming(p: Phase.Incoming, c: Connection, actions: Acti
     Heading(stringResource(R.string.incoming_title, Texts.peer(c)), Texts.summary(p.files))
     (c as? Connection.Connected)?.let { Text(stringResource(R.string.code_label, it.code), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(p.files) { FileRow(it) }
+        itemsIndexed(p.files) { index, file ->
+            if (!options.chooseEach) FileRow(file)
+            else FileRow(file, Texts.folder(state.destinations[index] ?: options.folder)) {
+                val change = stringResource(R.string.change_folder_of, file.name)
+                TextButton({ actions.pickFolderFor(index) }, Modifier.semantics { contentDescription = change }) { Text(stringResource(R.string.change)) }
+            }
+        }
     }
 }
 
@@ -243,14 +275,15 @@ private fun ColumnScope.Transferring(p: Phase.Transferring, c: Connection, actio
 }
 
 @Composable
-private fun ColumnScope.Finished(p: Phase.Finished, actions: Actions) {
-    val (title, detail) = Texts.result(p)
-    val received = !p.outgoing && p.result == Result.Success
+private fun ColumnScope.Finished(p: Phase.Finished, saved: List<Folder?>, actions: Actions) {
+    val (title, detail) = Texts.result(p, saved)
+    // Files spread over several folders have no single place to open.
+    val canOpen = !p.outgoing && p.result == Result.Success && (saved.size < 2 || null in saved)
     Page(
         buttons = {
-            if (received) PrimaryButton(stringResource(R.string.view_downloads), actions::openDownloads)
+            if (canOpen) PrimaryButton(stringResource(if (saved.singleOrNull() != null) R.string.open_folder else R.string.view_downloads), actions::openDownloads)
             val leave = stringResource(if (LocalCompact.current) R.string.close else R.string.continue_button)
-            if (received) SecondaryButton(leave, actions::dismiss) else PrimaryButton(leave, actions::dismiss)
+            if (canOpen) SecondaryButton(leave, actions::dismiss) else PrimaryButton(leave, actions::dismiss)
         },
     ) {
         if (p.result == Result.Success) Phones(1f)
@@ -277,7 +310,33 @@ private fun ColumnScope.Setup(missing: Missing, actions: Actions) {
     }
 }
 
+/** The first screen and the settings: the same choices with a different heading. */
+@Composable
+private fun ColumnScope.OptionsPage(title: String, detail: String?, button: String, options: Options, actions: Actions, done: () -> Unit) = Page(
+    buttons = { PrimaryButton(button, done) },
+) {
+    Heading(title, detail)
+    var name by rememberSaveable { mutableStateOf(options.name) }
+    OutlinedTextField(
+        name, { name = it.take(MAX_NAME); actions.setName(name) }, Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.name_label)) }, singleLine = true,
+    )
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(stringResource(R.string.folder_label), fontWeight = FontWeight.Medium)
+                Text(Texts.folder(options.folder), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(actions::pickFolder) { Text(stringResource(R.string.change)) }
+        }
+        if (options.folder != null) TextButton(actions::useDownloads) { Text(stringResource(R.string.use_downloads)) }
+    }
+    SwitchRow(stringResource(R.string.choose_each), stringResource(R.string.choose_each_detail), options.chooseEach, actions::setChooseEach)
+}
+
 // --- Building blocks ---
+
+private const val MAX_NAME = 60
 
 @Composable
 private fun ColumnScope.Page(buttons: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -292,12 +351,12 @@ private fun ColumnScope.Page(buttons: @Composable ColumnScope.() -> Unit, conten
 }
 
 @Composable
-private fun Heading(title: String, detail: String) = Column(
+private fun Heading(title: String, detail: String?) = Column(
     Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-    Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    detail?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /** Two phones getting closer. [closeness] fixes the distance (1 = together); null animates them. */
@@ -339,26 +398,29 @@ private fun Selection(state: AppState, actions: Actions) {
         }
     }
     if (LocalCompact.current) return
-    Row(
-        Modifier.fillMaxWidth().toggleable(state.bluetoothOnly, role = Role.Switch, onValueChange = actions::setBluetoothOnly).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(stringResource(R.string.bluetooth_only), fontWeight = FontWeight.Medium)
-            Text(stringResource(R.string.bluetooth_only_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(state.bluetoothOnly, null)
-    }
+    SwitchRow(stringResource(R.string.bluetooth_only), stringResource(R.string.bluetooth_only_detail), state.bluetoothOnly, actions::setBluetoothOnly)
 }
 
 @Composable
-private fun FileRow(file: FileInfo, trailing: @Composable () -> Unit = {}) = Row(
+private fun SwitchRow(title: String, detail: String, value: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 16.dp)) {
+        Text(title, fontWeight = FontWeight.Medium)
+        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Switch(value, null)
+}
+
+@Composable
+private fun FileRow(file: FileInfo, folder: String? = null, trailing: @Composable () -> Unit = {}) = Row(
     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
         Text(file.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-        Text(Texts.size(file.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(listOfNotNull(Texts.size(file.size), folder).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     trailing()
 }

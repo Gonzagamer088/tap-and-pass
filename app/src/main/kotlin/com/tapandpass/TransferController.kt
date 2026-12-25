@@ -52,6 +52,10 @@ data class AppState(
     val phase: Phase = Phase.Idle,
     val bluetoothOnly: Boolean = false,
     val notice: Notice? = null,
+    /** Folders chosen for some of the offered files, by their position. */
+    val destinations: Map<Int, Folder> = emptyMap(),
+    /** Where the last files received are, without repeating; null is Downloads. */
+    val saved: List<Folder?> = emptyList(),
 )
 
 /**
@@ -60,7 +64,7 @@ data class AppState(
  */
 class TransferController(
     private val packageName: String,
-    private val deviceName: String,
+    private val deviceName: () -> String,
     private val transport: Transport,
     private val sink: FileSink,
     private val wifi: () -> WifiLink?,
@@ -143,6 +147,11 @@ class TransferController(
     fun setBluetoothOnly(value: Boolean) = mutableState.update { it.copy(bluetoothOnly = value) }
     fun showNotice(notice: Notice) = mutableState.update { it.copy(notice = notice) }
     fun clearNotice() = mutableState.update { it.copy(notice = null) }
+
+    fun saveTo(index: Int, folder: Folder) = exec.execute {
+        mutableState.update { if (it.phase is Phase.Incoming) it.copy(destinations = it.destinations + (index to folder)) else it }
+    }
+    fun onSaved(folder: Folder?) = mutableState.update { if (folder in it.saved) it else it.copy(saved = it.saved + folder) }
 
     fun send() = exec.execute { offerSelected() }
     fun accept() = exec.execute { session?.accept(!mutableState.value.bluetoothOnly) }
@@ -247,7 +256,7 @@ class TransferController(
 
     private fun welcome(h: Hosting, link: Link) {
         val est = guarded(link) {
-            Handshake.host(link, h.session, deviceName) { peerSession -> answer(h, link, peerSession) }
+            Handshake.host(link, h.session, deviceName()) { peerSession -> answer(h, link, peerSession) }
         }
         exec.execute {
             synchronized(roleLock) {
@@ -279,7 +288,7 @@ class TransferController(
         connector = c
         thread(name = "typ-connect", isDaemon = true) {
             val est = runCatching { c.connect() }.getOrNull()?.let { link ->
-                guarded(link) { Handshake.client(link, tag, own, deviceName) }
+                guarded(link) { Handshake.client(link, tag, own, deviceName()) }
             }
             exec.execute {
                 if (connector === c) {
@@ -355,7 +364,8 @@ class TransferController(
         }
         mutableState.update {
             val sent = phase is Phase.Finished && phase.outgoing && phase.result == Result.Success
-            it.copy(phase = phase, selected = if (sent) emptyList() else it.selected)
+            val new = it.copy(phase = phase, selected = if (sent) emptyList() else it.selected)
+            if (phase is Phase.Incoming) new.copy(destinations = emptyMap(), saved = emptyList()) else new
         }
         if (phase is Phase.Incoming || phase is Phase.Offering) left = null
         if (phase is Phase.Finished && phase.result == Result.Success) onAllSent(from, phase.outgoing)
