@@ -1,0 +1,77 @@
+name: PR
+
+# For pull requests, checkout uses GitHub's test merge of the PR into its base branch, so these jobs
+# check the code as it would be after merging. With conflicts there is no test merge: GitHub does not
+# run the workflow and the required "Mergeable" check never passes.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Core tests
+            tasks: :core:test
+          - name: App tests
+            tasks: :app:testDebugUnitTest
+          - name: Build and lint
+            tasks: :app:assembleDebug :app:lintDebug
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - if: matrix.name == 'App tests'
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
+      # Run through sh so it works even if the executable bit was lost when uploading the files.
+      - run: sh ./gradlew --no-daemon --continue ${{ matrix.tasks }}
+      - if: matrix.name == 'Build and lint'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tap-and-pass-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ strategy.job-index }}
+          path: '*/build/reports/'
+          retention-days: 7
+
+  # The only check to require in the branch rules: it passes only if every job above passed.
+  mergeable:
+    name: Mergeable
+    if: always()
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.check.result }}
+        run: |
+          echo "Checks: $RESULT"
+          test "$RESULT" = success
