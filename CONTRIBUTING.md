@@ -31,8 +31,22 @@ Both phones must speak the same protocol. If a change to `core/` breaks compatib
 released version, say so in the pull request.
 
 ## Test on real phones
-NFC, Bluetooth and Wi-Fi Direct can't be simulated. If you touch them, go through the list in the
-[README](README.md#still-to-be-tested-on-two-phones) with two phones and note their models.
+NFC, Bluetooth and Wi-Fi Direct can't be simulated. If you touch them, go through this list with two
+phones and note their models. Phone A has the app open:
+
+- B on its home screen: the card pops up and connects
+- B inside another app: the card appears on top and, once closed, that app is still there
+- B with other NFC apps installed: Android doesn't ask which one to open
+- B with the app already open: connects only once
+- B locked: nothing opens
+- Repeat swapping A and B
+- Photo and video with Wi-Fi on (should say "Wi-Fi Direct")
+- With Wi-Fi off, and with "Bluetooth only": goes over Bluetooth
+- When finished, both disconnect and don't join again by themselves
+- Tap the notification during a transfer: opens the card
+- Share from the gallery, keep going in background, and everything arrives
+- Decline; cancel from each side; walk away halfway
+- Turn the screen off during a transfer
 
 ## Translations
 Texts live in `app/src/main/res/values*/strings.xml`. Every language must have every text. Corrections
