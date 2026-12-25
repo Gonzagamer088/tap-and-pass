@@ -9,6 +9,8 @@ No accounts, no pairing, no internet.
 [![Download APK](https://img.shields.io/badge/Download_APK-1B2A6B?style=for-the-badge&logo=android&logoColor=D9F24B)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk)
 [![Join our Discord](https://img.shields.io/badge/Join_our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/YpknFdmeQA)
 
+[<img src="docs/obtainium.png" height="48" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.gonzagamer088.tapandpass%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FGonzagamer088%2Ftap-and-pass%22%2C%22author%22%3A%22Gonzagamer088%22%2C%22name%22%3A%22Tap%20and%20Pass%22%7D)
+
 [![Latest release](https://img.shields.io/github/v/release/Gonzagamer088/tap-and-pass)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest)
 [![PR checks](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml)
 [![License: GPL v3](https://img.shields.io/github/license/Gonzagamer088/tap-and-pass)](LICENSE)
@@ -41,6 +43,9 @@ You need two phones with Android 10 or later and NFC. On both of them:
 1. [Download the APK](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk),
    open it and allow installing apps from unknown sources.
 2. Open the app once and grant the permissions it asks for.
+
+To get new versions automatically, add it to [Obtainium](https://github.com/ImranR98/Obtainium) with the
+button above.
 
 ## Use
 1. Open the app and choose the files. You can also share them to Tap and Pass from the gallery or any
