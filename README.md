@@ -42,8 +42,6 @@ You need two phones with Android 10 or later and NFC. On both of them:
    open it and allow installing apps from unknown sources.
 2. Open the app once and grant the permissions it asks for.
 
-It is a debug build, not suitable for Google Play.
-
 ## Use
 1. Open the app and choose the files. You can also share them to Tap and Pass from the gallery or any
    other app.
@@ -74,7 +72,8 @@ Open the folder in Android Studio, or use JDK 21 and the Android 36 SDK:
 
     ./gradlew :app:assembleDebug
 
-The APK is written to `app/build/outputs/apk/debug/`.
+The APK is written to `app/build/outputs/apk/debug/`. It is signed with a debug key, so uninstall the
+released app before installing it.
 
 ## Contributing
 We are looking for contributors. Bug reports, translations and pull requests are welcome: see

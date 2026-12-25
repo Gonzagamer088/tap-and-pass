@@ -30,7 +30,7 @@ jobs:
           - name: App tests
             tasks: :app:testDebugUnitTest
           - name: Build and lint
-            tasks: :app:assembleDebug :app:lintDebug
+            tasks: :app:assembleDebug :app:assembleRelease :app:lintDebug
     steps:
       - uses: actions/checkout@v7
         with:
