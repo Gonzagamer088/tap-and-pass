@@ -7,6 +7,7 @@
 No accounts, no pairing, no internet.
 
 [![Download APK](https://img.shields.io/badge/Download_APK-1B2A6B?style=for-the-badge&logo=android&logoColor=D9F24B)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk)
+[![Join our Discord](https://img.shields.io/badge/Join_our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/YpknFdmeQA)
 
 [![Latest release](https://img.shields.io/github/v/release/Gonzagamer088/tap-and-pass)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest)
 [![PR checks](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml)
@@ -76,7 +77,8 @@ Open the folder in Android Studio, or use JDK 21 and the Android 36 SDK:
 The APK is written to `app/build/outputs/apk/debug/`.
 
 ## Contributing
-Bug reports, translations and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). If it
+We are looking for contributors. Bug reports, translations and pull requests are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md), and ask anything on [Discord](https://discord.gg/YpknFdmeQA). If it
 doesn't work on your phones, [open an issue](https://github.com/Gonzagamer088/tap-and-pass/issues/new/choose)
 with their models.
 
