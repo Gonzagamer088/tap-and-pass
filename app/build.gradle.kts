@@ -18,6 +18,8 @@ android {
 
     buildTypes {
         release {
+            // The commit it was built from would make two builds of the same code differ.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
