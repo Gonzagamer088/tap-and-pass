@@ -3,22 +3,17 @@ package com.tapandpass.storage
 import android.content.ContentValues
 import android.content.Context
 import android.os.Environment
-import android.os.StatFs
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import com.tapandpass.core.FileInfo
-import com.tapandpass.core.FileSink
 import com.tapandpass.core.IncomingFile
 import java.io.IOException
 
 /** Saves to Download/TapAndPass. Until it is complete, the file stays hidden from other apps. */
-class DownloadsSink(context: Context) : FileSink {
+class DownloadsSink(context: Context) {
     private val resolver = context.contentResolver
 
-    override fun freeSpace(): Long =
-        @Suppress("DEPRECATION") StatFs(Environment.getExternalStorageDirectory().path).availableBytes
-
-    override fun create(info: FileInfo): IncomingFile {
+    fun create(info: FileInfo): IncomingFile {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, info.name)
             put(MediaStore.Downloads.MIME_TYPE, mimeFor(info.name))
@@ -47,11 +42,11 @@ class DownloadsSink(context: Context) : FileSink {
         }
     }
 
-    /** Deduced from the extension: the type declared by the other phone cannot be trusted. */
-    private fun mimeFor(name: String) =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
-
     companion object {
         const val FOLDER = "TapAndPass"
+
+        /** Deduced from the extension: the type declared by the other phone cannot be trusted. */
+        fun mimeFor(name: String) =
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
     }
 }

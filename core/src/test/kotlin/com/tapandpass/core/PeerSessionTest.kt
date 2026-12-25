@@ -30,8 +30,8 @@ class PeerSessionTest {
         val saved = CopyOnWriteArrayList<Pair<String, ByteArray>>()
         @Volatile var aborted = 0
         @Volatile var created = 0
-        override fun freeSpace() = free
-        override fun create(info: FileInfo): IncomingFile {
+        override fun hasRoom(files: List<FileInfo>) = files.sumOf { it.size } <= free
+        override fun create(index: Int, info: FileInfo): IncomingFile {
             created++
             return object : IncomingFile {
                 val out = ByteArrayOutputStream()

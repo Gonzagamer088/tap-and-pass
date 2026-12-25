@@ -1,0 +1,1 @@
+First-time setup and a settings screen: choose the name other phones see and the folder for received files, or pick a folder for each file before accepting.

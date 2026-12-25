@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.tapandpass.Connection
+import com.tapandpass.Folder
 import com.tapandpass.Notice
 import com.tapandpass.R
 import com.tapandpass.core.FailReason
@@ -60,11 +61,15 @@ internal object Texts {
     }
 
     @Composable
-    fun result(p: Phase.Finished): Pair<String, String> = when (val r = p.result) {
+    fun folder(f: Folder?): String = f?.name ?: stringResource(R.string.downloads_folder, DownloadsSink.FOLDER)
+
+    @Composable
+    fun result(p: Phase.Finished, saved: List<Folder?>): Pair<String, String> = when (val r = p.result) {
         Result.Success ->
             if (p.outgoing) stringResource(R.string.sent_title) to summary(p.files)
             else stringResource(R.string.received_title) to
-                summary(p.files) + "\n" + stringResource(R.string.received_detail, DownloadsSink.FOLDER)
+                summary(p.files) + "\n" + if (saved.all { it == null }) stringResource(R.string.received_detail, DownloadsSink.FOLDER)
+                else stringResource(R.string.saved_in, saved.map { folder(it) }.joinToString())
         Result.Rejected -> pair(R.string.rejected_title, R.string.rejected_detail)
         is Result.Failed -> when (r.reason) {
             FailReason.CANCELLED -> pair(R.string.cancelled_title, if (r.byPeer) R.string.cancelled_by_peer else R.string.cancelled_by_you)

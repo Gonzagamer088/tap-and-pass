@@ -52,6 +52,8 @@ class LanguagesTest(private val language: String, private val accept: String) {
             { PopupScreen(AppState(linked, phase = Phase.Transferring(true, "video.mp4", 2, 2, 18_000_000, 50_750_000, 90_000, false)), null, none, false) {} },
             { AppScreen(AppState(phase = Phase.Finished(true, files, Result.Failed(FailReason.WIFI_LOST, true))), null, none) },
             { AppScreen(AppState(), Missing.PERMISSIONS, none) },
+            { AppScreen(AppState(), null, none, Options(name = "Pixel 9", folder = Folder(android.net.Uri.EMPTY, "Photos"))) },
+            { PopupScreen(AppState(linked, phase = Phase.Incoming(files)), null, none, false, Options(chooseEach = true)) {} },
         )
         var shown by mutableIntStateOf(0)
         rule.mainClock.autoAdvance = false

@@ -19,7 +19,8 @@ class MainActivity : ScreenActivity() {
         val actions = ScreenActions()
         setContent {
             val state by controller.state.collectAsStateWithLifecycle()
-            AppTheme { AppScreen(state, missing, actions) }
+            val choices by options.state.collectAsStateWithLifecycle()
+            AppTheme { AppScreen(state, missing, actions, choices) }
         }
     }
 
