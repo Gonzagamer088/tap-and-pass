@@ -15,7 +15,7 @@ fork and open the folder in Android Studio, or build from a terminal:
 2. Keep each pull request to one change, and add or update tests when behavior changes.
 3. Run what the CI runs:
 
-       ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+       ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 
 4. Open the pull request against `main` and fill in the template.
 

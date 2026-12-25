@@ -1,0 +1,1 @@
+Smaller, signed release. Uninstall any earlier version before installing it, on both phones.

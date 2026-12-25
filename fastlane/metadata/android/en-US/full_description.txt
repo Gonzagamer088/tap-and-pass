@@ -1,0 +1,10 @@
+Pick the files, touch the other phone and Tap and Pass opens by itself on it.
+
+NFC connects the phones, and the files travel encrypted over Wi-Fi Direct, or over Bluetooth when Wi-Fi Direct isn't available. Both phones show the same 4-digit code, and nothing is saved until the receiver accepts.
+
+* Only the sender needs to have the app open
+* Works offline, with no accounts and no pairing
+* Share straight from the gallery or any other app
+* Available in 12 languages
+
+Both phones need Android 10 or later, NFC and the app installed.
