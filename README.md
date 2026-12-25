@@ -1,28 +1,55 @@
+<div align="center">
+
 # Tap and Pass
 
-Android app to send files between two phones by holding them together. NFC connects
-them and files travel over Wi-Fi Direct, or over Bluetooth when Wi-Fi Direct isn't available (for
-example, with Wi-Fi turned off). The connection ends by itself once everything has been sent.
+**Send files between two Android phones by holding them together.**
 
-Only **one** person needs to have the app open: when the phones touch, a card pops up on the other
-one, on top of whatever it was showing.
+No accounts, no pairing, no internet.
 
-## Requirements
-- Android 10 or later, with NFC, on both phones.
-- The app installed on both and opened once to grant permissions.
-- The phone where the card pops up must have NFC on and its screen on and unlocked.
+[![Download APK](https://img.shields.io/badge/Download_APK-1B2A6B?style=for-the-badge&logo=android&logoColor=D9F24B)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk)
+
+[![Latest release](https://img.shields.io/github/v/release/Gonzagamer088/tap-and-pass)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest)
+[![PR checks](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml)
+[![License: GPL v3](https://img.shields.io/github/license/Gonzagamer088/tap-and-pass)](LICENSE)
+
+<img src="docs/demo.gif" width="720" alt="Animation: two phones touch, the app opens by itself on the second one, its owner accepts and the file is transferred">
+
+</div>
+
+## Why use it
+- **One touch.** Only one person needs to have the app open: a card pops up on the other phone, on top
+  of whatever it was showing.
+- **Private.** Files go straight from one phone to the other, encrypted, and nothing is saved until the
+  receiver accepts.
+- **Works offline.** It uses Wi-Fi Direct, or Bluetooth when Wi-Fi Direct isn't available (for example,
+  with Wi-Fi turned off).
+- **Leaves nothing running.** The connection ends by itself once everything has been sent.
+- **In 12 languages**, free and open source.
+
+## Screenshots
+<p align="center">
+  <img src="docs/home.png" width="23%" alt="Home screen with a video ready to send">
+  <img src="docs/incoming.png" width="23%" alt="Card on the other phone asking to accept or decline the file">
+  <img src="docs/sending.png" width="23%" alt="Transfer in progress over Wi-Fi Direct">
+  <img src="docs/received.png" width="23%" alt="Card saying the file has been received">
+</p>
 
 ## Install
-Download `tap-and-pass.apk` from this repository's Releases (or build it) on each phone, open it and
-allow installing apps from unknown sources. It is a debug build, not suitable for Google Play.
+You need two phones with Android 10 or later and NFC. On both of them:
 
-## Build
-Open the folder in Android Studio, or use JDK 21 and the Android 36 SDK:
+1. [Download the APK](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk),
+   open it and allow installing apps from unknown sources.
+2. Open the app once and grant the permissions it asks for.
 
-    ./gradlew :app:assembleDebug
-    ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug
+It is a debug build, not suitable for Google Play.
 
-The APK is written to `app/build/outputs/apk/debug/`.
+## Use
+1. Open the app and choose the files. You can also share them to Tap and Pass from the gallery or any
+   other app.
+2. Hold the phones back to back. The other one must have NFC on and its screen on and unlocked.
+3. Tap Accept on the other phone. Once they are connected you can move them apart a little.
+
+If the first touch doesn't connect, move the phones: the NFC antenna's position varies by model.
 
 ## How it works
 1. The phone showing the app emulates an NFC tag holding an identifier, a public key and a
@@ -41,28 +68,17 @@ Chinese, Japanese and Korean. The app follows the phone's language; on Android 1
 changed just for this app in Settings. To add one, copy `app/src/main/res/values/strings.xml` to
 `values-<language>/` and translate it.
 
+## Build
+Open the folder in Android Studio, or use JDK 21 and the Android 36 SDK:
+
+    ./gradlew :app:assembleDebug
+
+The APK is written to `app/build/outputs/apk/debug/`.
+
 ## Contributing
-Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Each one is built, linted and tested
-as merged into `main`, and can only be merged when the **Mergeable** check is green.
-
-## Still to be tested on two phones
-Real NFC, Bluetooth and Wi-Fi Direct can't be simulated. Phone A has the app open:
-
-- [ ] B on its home screen: the card pops up and connects
-- [ ] B inside another app: the card appears on top and, once closed, that app is still there
-- [ ] B with other NFC apps installed: Android doesn't ask which one to open
-- [ ] B with the app already open: connects only once
-- [ ] B locked: nothing opens
-- [ ] Repeat swapping A and B
-- [ ] Photo and video with Wi-Fi on (should say "Wi-Fi Direct")
-- [ ] With Wi-Fi off, and with "Bluetooth only": goes over Bluetooth
-- [ ] When finished, both disconnect and don't join again by themselves
-- [ ] Tap the notification during a transfer: opens the card
-- [ ] Share from the gallery, keep going in background, and everything arrives
-- [ ] Decline; cancel from each side; walk away halfway
-- [ ] Turn the screen off during a transfer
-
-If the first tap doesn't connect, move the phones: the NFC antenna's position varies by model.
+Bug reports, translations and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). If it
+doesn't work on your phones, [open an issue](https://github.com/Gonzagamer088/tap-and-pass/issues/new/choose)
+with their models.
 
 ## License
 [GNU General Public License v3.0](LICENSE)
