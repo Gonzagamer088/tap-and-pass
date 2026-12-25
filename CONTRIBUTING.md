@@ -1,7 +1,8 @@
 # Contributing
 
 Bug reports, translations and pull requests are welcome. For a large change, open an issue first so
-we can agree on it before you spend time.
+we can agree on it before you spend time. For questions and ideas, join us on
+[Discord](https://discord.gg/YpknFdmeQA).
 
 ## Set up
 You need JDK 21 and the Android 36 SDK; Android Studio brings both. Fork the repository, clone your
