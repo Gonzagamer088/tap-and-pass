@@ -26,7 +26,7 @@ The APK is written to `app/build/outputs/apk/debug/`.
 
 ## How it works
 1. The phone showing the app emulates an NFC tag holding an identifier, a public key and a
-   single-use secret.
+   single-use secret. With the app closed it doesn't act as a tag, so it doesn't clash with other apps.
 2. The other phone's system reads it and shows the app's card. The message names this app (AAR), so
    Android doesn't ask which app to use even if others support NFC.
 3. That phone finds the first one over Bluetooth LE and opens an L2CAP channel, without pairing.

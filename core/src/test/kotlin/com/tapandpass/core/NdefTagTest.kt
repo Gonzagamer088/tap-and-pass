@@ -38,6 +38,12 @@ class NdefTagTest {
         assertEquals(1, reads)
     }
 
+    @Test fun `when it can't connect the tag still names the app`() {
+        val message = NdefMessageBuilder.busy("com.tapandpass")
+        val read = String(readLikeAndroid(Type4Tag({ message })), Charsets.US_ASCII)
+        assertTrue(read.contains(NdefMessageBuilder.MIME_TYPE) && read.endsWith("com.tapandpass"))
+    }
+
     @Test fun `without an open session the tag does not exist`() {
         assertArrayEquals(Type4Tag.NOT_FOUND, Type4Tag({ null }).process(aidSelect))
     }

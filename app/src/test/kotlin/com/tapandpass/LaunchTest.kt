@@ -9,6 +9,7 @@ import android.nfc.NdefMessage
 import android.nfc.NfcAdapter
 import com.tapandpass.core.HostSession
 import com.tapandpass.core.NdefMessageBuilder
+import com.tapandpass.core.Type4Tag
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.xmlpull.v1.XmlPullParser
 
 /** Starts the real app the way Android does when it reads the other phone over NFC. */
 @RunWith(RobolectricTestRunner::class)
@@ -73,6 +75,30 @@ class LaunchTest {
         service.destroy()
         Robolectric.buildActivity(PopupActivity::class.java, opened).setup().pause().stop().destroy()
         assertEquals(Notice.NotConnected, app.controller.state.value.notice)
+    }
+
+    @Test fun `with the app closed it does not compete with other NFC apps`() {
+        val xml = app.resources.getXml(R.xml.apdu_service)
+        val aids = mutableListOf<String>()
+        while (xml.next() != XmlPullParser.END_DOCUMENT) {
+            if (xml.eventType == XmlPullParser.START_TAG && xml.name == "aid-filter") aids += xml.getAttributeValue("http://schemas.android.com/apk/res/android", "name")
+        }
+        assertEquals(1, aids.size)
+        assertNotEquals(Type4Tag.NDEF_AID, aids[0])
+    }
+
+    @Test fun `the card keeps the touches while it is visible`() {
+        nfcOn()
+        shadowOf(app).grantPermissions(*Requirements.toRequest)
+        val busy = Intent(touch).putExtra(NfcAdapter.EXTRA_NDEF_MESSAGES, arrayOf(NdefMessage(NdefMessageBuilder.busy(app.packageName))))
+        val activity = Robolectric.buildActivity(PopupActivity::class.java, busy).setup()
+        val nfc = shadowOf(NfcAdapter.getDefaultAdapter(app))
+        assertSame(activity.get(), nfc.enabledActivity)
+        val end = System.nanoTime() + 5_000_000_000
+        while (app.controller.state.value.notice != Notice.ConnectFailed) { assertTrue("does not warn", System.nanoTime() < end); Thread.sleep(5) }
+        activity.pause()
+        assertSame(activity.get(), nfc.disabledActivity)
+        activity.stop().destroy()
     }
 
     @Test fun `the full app starts too`() {
