@@ -33,6 +33,11 @@ class MainActivity : ScreenActivity() {
         super.onPause()
     }
 
+    override fun onStop() {
+        nfc.stop()
+        super.onStop()
+    }
+
     override fun onNfcChanged() = nfc.resume()
 
     override fun handle(intent: Intent) {

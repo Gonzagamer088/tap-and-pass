@@ -41,10 +41,18 @@ class TagInfo(
 object NdefMessageBuilder {
     const val MIME_TYPE = "application/vnd.tapandpass.session"
 
-    fun build(info: TagInfo, packageName: String): ByteArray {
+    fun build(info: TagInfo, packageName: String) = message(info.encode(), packageName)
+
+    /**
+     * For when the app is visible but can't connect. It has to say something: when reading an empty tag,
+     * Android asks which app to open.
+     */
+    fun busy(packageName: String) = message(ByteArray(0), packageName)
+
+    private fun message(payload: ByteArray, packageName: String): ByteArray {
         val out = ByteArrayOutputStream()
         // 0x90: message begin + short record; 0x50: message end + short record.
-        record(out, 0x90 or 0x02, MIME_TYPE, info.encode())
+        record(out, 0x90 or 0x02, MIME_TYPE, payload)
         record(out, 0x50 or 0x04, "android.com:pkg", packageName.toByteArray(Charsets.US_ASCII))
         return out.toByteArray()
     }
@@ -126,7 +134,8 @@ class Type4Tag(private val currentMessage: () -> ByteArray?, private val onRead:
 
     companion object {
         private const val MAX_READ = 0xF0
-        val AID = Hex.decode("D2760000850101")
+        const val NDEF_AID = "D2760000850101"
+        val AID = Hex.decode(NDEF_AID)
         private val CC_ID = Hex.decode("E103")
         private val NDEF_ID = Hex.decode("E104")
         val OK = Hex.decode("9000")

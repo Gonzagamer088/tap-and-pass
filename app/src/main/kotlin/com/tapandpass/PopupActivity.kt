@@ -61,16 +61,21 @@ class PopupActivity : ScreenActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (sharing) nfc.resume()
+        nfc.resume(readable = sharing)
     }
 
     override fun onPause() {
         resumed = false
-        if (sharing) nfc.pause()
+        nfc.pause()
         super.onPause()
     }
 
-    override fun onNfcChanged() { if (sharing && resumed) nfc.resume() }
+    override fun onStop() {
+        nfc.stop()
+        super.onStop()
+    }
+
+    override fun onNfcChanged() { if (resumed) nfc.resume(readable = sharing) }
 
     override fun handle(intent: Intent) {
         when (intent.action) {
@@ -85,9 +90,12 @@ class PopupActivity : ScreenActivity() {
             }
             NfcAdapter.ACTION_NDEF_DISCOVERED, NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TAG_DISCOVERED -> {
                 val tag = nfc.read(intent)
-                if (tag != null) controller.onPeerTag(tag)
-                else if (intent.action == NfcAdapter.ACTION_NDEF_DISCOVERED && !sharing) {
-                    controller.showNotice(Notice.DifferentVersion)
+                val payload = NfcLauncher.payload(intent)
+                when {
+                    tag != null -> controller.onPeerTag(tag)
+                    sharing || payload == null -> Unit
+                    payload.isEmpty() -> controller.onPeerBusy()
+                    else -> controller.showNotice(Notice.DifferentVersion)
                 }
             }
             // From the notification: the connection may have just ended.

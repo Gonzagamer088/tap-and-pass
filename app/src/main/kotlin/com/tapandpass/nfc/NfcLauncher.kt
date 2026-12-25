@@ -15,6 +15,7 @@ import android.os.Looper
 import androidx.core.content.IntentCompat
 import com.tapandpass.core.NdefMessageBuilder
 import com.tapandpass.core.TagInfo
+import com.tapandpass.core.Type4Tag
 
 /**
  * NFC side of the screen. With the app closed, it is Android that reads the other phone and opens us;
@@ -29,10 +30,16 @@ class NfcLauncher(private val activity: Activity) {
         if (resumed && Build.VERSION.SDK_INT >= 35) runCatching { adapter?.resetDiscoveryTechnology(activity) }
     }
 
-    fun resume() {
+    /** While on screen, what this phone reads comes here. If [readable], the other phone can also read this one. */
+    fun resume(readable: Boolean = true) {
         resumed = true
         val nfc = adapter?.takeIf { it.isEnabled } ?: return
-        runCatching { CardEmulation.getInstance(nfc).setPreferredService(activity, service) }
+        if (readable) {
+            if (offering.add(this)) runCatching {
+                CardEmulation.getInstance(nfc).registerAidsForService(service, CardEmulation.CATEGORY_OTHER, listOf(Type4Tag.NDEF_AID))
+            }
+            runCatching { CardEmulation.getInstance(nfc).setPreferredService(activity, service) }
+        }
         // Mutable: Android adds the tag's contents to the intent.
         val flags = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
         val intent = Intent(activity, activity.javaClass).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -46,6 +53,12 @@ class NfcLauncher(private val activity: Activity) {
         runCatching { nfc.disableForegroundDispatch(activity) }
         runCatching { CardEmulation.getInstance(nfc).unsetPreferredService(activity) }
         if (Build.VERSION.SDK_INT >= 35) runCatching { nfc.resetDiscoveryTechnology(activity) }
+    }
+
+    /** Not in [pause]: Android pauses the screen for a moment on every touch. */
+    fun stop() {
+        if (!offering.remove(this) || offering.isNotEmpty()) return
+        runCatching { CardEmulation.getInstance(adapter).removeAidsForService(service, CardEmulation.CATEGORY_OTHER) }
     }
 
     /** The other phone's data if [intent] comes from touching one with the app open. */
@@ -72,11 +85,17 @@ class NfcLauncher(private val activity: Activity) {
     companion object {
         private val ACTIONS = setOf(NfcAdapter.ACTION_NDEF_DISCOVERED, NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TAG_DISCOVERED)
 
-        fun parse(intent: Intent): TagInfo? {
+        /** Screens that let this phone be read; the app and the card can overlap. */
+        private val offering = mutableSetOf<NfcLauncher>()
+
+        fun parse(intent: Intent): TagInfo? = payload(intent)?.let(TagInfo::decode)
+
+        /** What the other phone's app says: empty if it can't connect now, null if it is not the app. */
+        fun payload(intent: Intent): ByteArray? {
             val messages = IntentCompat.getParcelableArrayExtra(intent, NfcAdapter.EXTRA_NDEF_MESSAGES, NdefMessage::class.java)
             val record = (messages?.firstOrNull() as? NdefMessage)?.records?.firstOrNull() ?: return null
             if (record.tnf != NdefRecord.TNF_MIME_MEDIA || record.toMimeType() != NdefMessageBuilder.MIME_TYPE) return null
-            return TagInfo.decode(record.payload)
+            return record.payload
         }
     }
 }

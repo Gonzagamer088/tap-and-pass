@@ -122,6 +122,13 @@ class TransferController(
         }
     }
 
+    /** We touched a phone with the app open that can't connect. If we are already joined to it, that is expected. */
+    fun onPeerBusy() = exec.execute {
+        mutableState.update {
+            if (pendingTag == null && it.connection == Connection.Waiting && it.phase == Phase.Idle) it.copy(notice = Notice.ConnectFailed) else it
+        }
+    }
+
     fun select(files: List<OutgoingFile>) = exec.execute {
         val all = mutableState.value.selected + files
         mutableState.update {

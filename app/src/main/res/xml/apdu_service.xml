@@ -2,8 +2,11 @@
 <host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/nfc_service_description"
     android:requireDeviceUnlock="false">
-    <!-- Standard NDEF application (NFC Type 4 tag). -->
+    <!--
+        Our own identifier, which nobody asks for. The standard NDEF one is registered only while the app
+        is visible: if it were always here, touching a phone with other NFC apps would ask which to use.
+    -->
     <aid-group android:category="other" android:description="@string/nfc_service_description">
-        <aid-filter android:name="D2760000850101" />
+        <aid-filter android:name="F054415050415353" />
     </aid-group>
 </host-apdu-service>
