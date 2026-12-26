@@ -3,7 +3,19 @@
 Tap and Pass is in 13 languages, and native speakers haven't reviewed most of them yet. If you speak
 one of them, even a small correction helps. You don't need to know how to program or install anything.
 
-## Fix a translation from the browser
+## Translate on Crowdin
+It's the easiest way: you see each English text next to its translation, and don't touch any file.
+
+1. Open [Tap and Pass on Crowdin](https://crowdin.com/project/tap-and-pass), create a free account and choose your language.
+2. Correct a text or suggest a better one. If there are already several, vote for the one you prefer.
+
+Crowdin sends the changes here by itself. If your language isn't in the list, ask for it on
+[Discord](https://discord.gg/YpknFdmeQA) or in
+[an issue](https://github.com/Gonzagamer088/tap-and-pass/issues/new/choose).
+
+Read [what to keep as it is](#what-to-keep-as-it-is) and [how it should sound](#how-it-should-sound) first.
+
+## Or fix it on GitHub
 1. Open the file of your language, for example
    [Spanish](app/src/main/res/values-es/strings.xml), and press the pencil. GitHub makes a copy of the
    project for you.
@@ -24,22 +36,21 @@ one of them, even a small correction helps. You don't need to know how to progra
 | Italian | [values-it](app/src/main/res/values-it/strings.xml) | Czech | [values-cs](app/src/main/res/values-cs/strings.xml) |
 | English (original) | [values](app/src/main/res/values/strings.xml) | | |
 
-Would you rather not use GitHub? Send the correction on [Discord](https://discord.gg/YpknFdmeQA).
+Would you rather not use either? Send the correction on [Discord](https://discord.gg/YpknFdmeQA).
 
-## Add a language
+## Add a language on GitHub
 1. Copy [values/strings.xml](app/src/main/res/values/strings.xml) to
    `app/src/main/res/values-<code>/strings.xml`, with the
    [two-letter code](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) of your language:
    `values-pl` for Polish.
-2. Delete the `app_name` line: the name is the same in every language.
-3. Translate everything else. The build fails if a text is missing.
-4. Add the language to the lists at the end of
+2. Translate every text. The build fails if one is missing.
+3. Add the language to the lists at the end of
    [LanguagesTest.kt](app/src/test/kotlin/com/tapandpass/LanguagesTest.kt) and
    [PagesTest.kt](app/src/test/kotlin/com/tapandpass/PagesTest.kt), and to the README. If you don't know
    how, say so in the pull request and we'll do it.
 
 ## What to keep as it is
-- **The `name`** of each text: `name="accept"`. The app looks for it.
+- **The `name`** of each text: `name="accept"`. The app looks for it. Crowdin takes care of this one.
 - **Placeholders.** The app replaces them with a name or a number. Move them wherever your language needs
   them, but don't change them:
 
@@ -69,7 +80,7 @@ Languages have different plural forms, so your file may need more or fewer lines
 - Address the person in the same way throughout the file.
 - Use the words Android uses in your language for Settings, Downloads or Share.
 - Keep buttons short: they should fit on one line of a small phone.
-- Write `’` instead of `'`, and `&amp;` instead of `&`. The plain ones break the file.
+- Write `’` instead of `'`. On GitHub, also `&amp;` instead of `&`: the plain ones break the file.
 
 ## See it on your phone
 Every pull request is built automatically. When the checks finish, open **Details** next to one of them,

@@ -14,6 +14,7 @@ No accounts, no pairing, no internet.
 [![Latest release](https://img.shields.io/github/v/release/Gonzagamer088/tap-and-pass)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest)
 [![PR checks](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/Gonzagamer088/tap-and-pass/actions/workflows/pr.yml)
 [![License: GPL v3](https://img.shields.io/github/license/Gonzagamer088/tap-and-pass)](LICENSE)
+[![Crowdin](https://badges.crowdin.net/tap-and-pass/localized.svg)](https://crowdin.com/project/tap-and-pass)
 
 <img src="docs/demo.gif" width="720" alt="Animation: two phones touch, the app opens by itself on the second one, its owner accepts and the file is transferred">
 
