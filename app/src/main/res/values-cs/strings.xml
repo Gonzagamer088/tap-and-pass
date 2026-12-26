@@ -20,7 +20,7 @@
     <string name="connecting_title">Připojování</string>
     <string name="connecting_detail">Můžete dát mobily od sebe trochu.</string>
     <string name="radio_title">Není možné se připojit</string>
-    <string name="radio_detail">Bluetooth nereaguje, Vypněte a zapněte Bluetooth,pak restartujte aplikaci.</string>
+    <string name="radio_detail">Bluetooth nereaguje. Vypněte a zapněte Bluetooth, potom restartujte aplikaci.</string>
     <string name="connected_title">Připojeno k %1$s</string>
     <string name="connected_detail">Oba mobily by měly mít tento kód:</string>
     <string name="code_label">Code %1$s</string>
@@ -120,14 +120,20 @@
     <string name="setup_location_button">Otevřít nastavení polohy</string>
     <plurals name="send_files">
         <item quantity="one">Poslat %d soubor</item>
+        <item quantity="few">Poslat %d soubory</item>
+        <item quantity="many">Poslat %d souboru</item>
         <item quantity="other">Poslat %d souborů</item>
     </plurals>
     <plurals name="files_summary">
         <item quantity="one">%1$d soubor · %2$s</item>
+        <item quantity="few">%1$d soubory · %2$s</item>
+        <item quantity="many">%1$d souboru · %2$s</item>
         <item quantity="other">%1$d souborů · %2$s</item>
     </plurals>
     <plurals name="notice_unreadable">
         <item quantity="one">%d soubor se nedá přečíst.</item>
+        <item quantity="few">%d soubory se nedají přečíst.</item>
+        <item quantity="many">%d souboru se nedá přečíst.</item>
         <item quantity="other">%d souborů se nedá přečíst.</item>
     </plurals>
 </resources>
