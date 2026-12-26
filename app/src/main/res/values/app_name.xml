@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Apart from the texts, so that it never reaches the translators. -->
+<resources>
+    <string name="app_name" translatable="false">Tap and Pass</string>
+</resources>
