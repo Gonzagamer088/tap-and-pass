@@ -120,17 +120,14 @@
     <string name="setup_location_button">Ouvrir les paramètres de localisation</string>
     <plurals name="send_files">
         <item quantity="one">Envoyer %d fichier</item>
-        <item quantity="many">Envoyer %d fichiers</item>
         <item quantity="other">Envoyer %d fichiers</item>
     </plurals>
     <plurals name="files_summary">
         <item quantity="one">%1$d fichier · %2$s</item>
-        <item quantity="many">%1$d fichiers · %2$s</item>
         <item quantity="other">%1$d fichiers · %2$s</item>
     </plurals>
     <plurals name="notice_unreadable">
         <item quantity="one">%d fichier est illisible.</item>
-        <item quantity="many">%d fichiers sont illisibles.</item>
         <item quantity="other">%d fichiers sont illisibles.</item>
     </plurals>
 </resources>
