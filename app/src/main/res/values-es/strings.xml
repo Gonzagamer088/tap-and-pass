@@ -120,17 +120,14 @@
     <string name="setup_location_button">Abrir ajustes de ubicación</string>
     <plurals name="send_files">
         <item quantity="one">Enviar %d archivo</item>
-        <item quantity="many">Enviar %d archivos</item>
         <item quantity="other">Enviar %d archivos</item>
     </plurals>
     <plurals name="files_summary">
         <item quantity="one">%1$d archivo · %2$s</item>
-        <item quantity="many">%1$d archivos · %2$s</item>
         <item quantity="other">%1$d archivos · %2$s</item>
     </plurals>
     <plurals name="notice_unreadable">
         <item quantity="one">%d archivo no se puede leer.</item>
-        <item quantity="many">%d archivos no se pueden leer.</item>
         <item quantity="other">%d archivos no se pueden leer.</item>
     </plurals>
 </resources>
