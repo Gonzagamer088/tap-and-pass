@@ -27,7 +27,7 @@ No accounts, no pairing, no internet.
 - **Works offline.** It uses Wi-Fi Direct, or Bluetooth when Wi-Fi Direct isn't available (for example,
   with Wi-Fi turned off).
 - **Leaves nothing running.** The connection ends by itself once everything has been sent.
-- **In 12 languages**, free and open source.
+- **In 13 languages**, free and open source.
 
 ## Screenshots
 <p align="center">
@@ -71,9 +71,9 @@ If the first touch doesn't connect, move the phones: the NFC antenna's position 
 
 ## Languages
 English (default), Spanish, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Simplified
-Chinese, Japanese and Korean. The app follows the phone's language; on Android 13 or later it can be
-changed just for this app in Settings. No native speaker has reviewed the translations yet: to correct
-one or add a language, see [TRANSLATING.md](TRANSLATING.md).
+Chinese, Japanese, Korean and Czech. The app follows the phone's language; on Android 13 or later it can be
+changed just for this app in Settings. Most translations haven't been reviewed by a native speaker yet: to
+correct one or add a language, see [TRANSLATING.md](TRANSLATING.md).
 
 ## Build
 Open the folder in Android Studio, or use JDK 21 and the Android 36 SDK:

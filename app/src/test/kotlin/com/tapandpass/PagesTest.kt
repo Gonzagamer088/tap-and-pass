@@ -116,6 +116,6 @@ class PagesTest(private val language: String) {
 
     companion object {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun languages() = listOf("en", "es", "pt", "fr", "de", "it", "ru", "ar-ldrtl", "hi", "zh", "ja", "ko").map { arrayOf(it) }
+        fun languages() = listOf("en", "es", "pt", "fr", "de", "it", "ru", "ar-ldrtl", "hi", "zh", "ja", "ko", "cs").map { arrayOf(it) }
     }
 }

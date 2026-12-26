@@ -80,6 +80,7 @@ class LanguagesTest(private val language: String, private val accept: String) {
             arrayOf("en", "Accept"), arrayOf("es", "Aceptar"), arrayOf("pt", "Aceitar"), arrayOf("fr", "Accepter"),
             arrayOf("de", "Annehmen"), arrayOf("it", "Accetta"), arrayOf("ru", "Принять"), arrayOf("ar-ldrtl", "قبول"),
             arrayOf("hi", "स्वीकार करें"), arrayOf("zh", "接受"), arrayOf("ja", "受け入れる"), arrayOf("ko", "수락"),
+            arrayOf("cs", "Přijmout"),
             arrayOf("sv", "Accept"), // no translation: English
         )
     }
