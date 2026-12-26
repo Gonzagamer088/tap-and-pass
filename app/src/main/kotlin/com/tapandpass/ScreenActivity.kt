@@ -4,6 +4,9 @@ import android.app.DownloadManager
 import android.bluetooth.BluetoothAdapter
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -21,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import com.tapandpass.core.OutgoingFile
 import com.tapandpass.storage.FolderSink
 import com.tapandpass.storage.PickedFiles
@@ -112,7 +116,12 @@ abstract class ScreenActivity : ComponentActivity() {
     }
 
     protected fun addShared(intent: Intent) = when (intent.action) {
-        Intent.ACTION_SEND -> addFiles(listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)))
+        Intent.ACTION_SEND -> {
+            val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
+            // Some apps add a caption to the file: the file is what matters.
+            if (uri == null && !text.isNullOrEmpty()) controller.select(listOf(PickedFiles.text(text))) else addFiles(listOfNotNull(uri))
+        }
         Intent.ACTION_SEND_MULTIPLE -> addFiles(IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty())
         else -> Unit
     }
@@ -148,6 +157,8 @@ abstract class ScreenActivity : ComponentActivity() {
     private fun release(access: Int, unused: (Uri) -> Boolean) = contentResolver.persistedUriPermissions.map { it.uri }.filter(unused)
         .forEach { runCatching { contentResolver.releasePersistableUriPermission(it, access) } }
 
+    private fun copy(text: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
+
     private fun open(action: String, data: Uri? = null, type: String? = null) {
         try {
             startActivity(Intent(action).setDataAndType(data, type))
@@ -180,6 +191,14 @@ abstract class ScreenActivity : ComponentActivity() {
         override fun setName(value: String) = options.setName(value)
         override fun setChooseEach(value: Boolean) = options.setChooseEach(value)
         override fun finishWelcome() = options.setWelcomed()
+        override fun copyText(text: String) = copy(text)
+        override fun openLink(link: String) = open(Intent.ACTION_VIEW, link.toUri())
+        override fun copyReport() = copy(Report.build(this@ScreenActivity, controller.state.value))
+        override fun shareApp() = startActivity(
+            Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, DOWNLOAD), null)
+                // Sharing it with this same app would lead nowhere: the other phone does not have it yet.
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this@ScreenActivity, PopupActivity::class.java))),
+        )
         override fun unselect(file: OutgoingFile) { controller.unselect(file) }
         override fun setBluetoothOnly(value: Boolean) { controller.setBluetoothOnly(value) }
         override fun send() = controller.send()
@@ -192,6 +211,8 @@ abstract class ScreenActivity : ComponentActivity() {
     }
 
     private companion object {
+        /** The same address as the code in res/drawable-nodpi/download_code.png. */
+        const val DOWNLOAD = "https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk"
         const val FOLDER_FOR = "folderFor"
         const val FOLDER_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }

@@ -14,9 +14,12 @@ import com.tapandpass.core.Phase
 import com.tapandpass.core.Result
 import com.tapandpass.core.TagInfo
 import com.tapandpass.nfc.NfcLauncher
+import com.tapandpass.storage.PickedFiles
+import com.tapandpass.storage.TextSink
 import com.tapandpass.transport.Connector
 import com.tapandpass.transport.Listener
 import com.tapandpass.transport.Transport
+import com.tapandpass.ui.Texts
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -62,7 +65,7 @@ class ControllerTest {
 
     private class Phone(name: String, transport: Transport = LocalTransport()) {
         val saved = CopyOnWriteArrayList<String>()
-        val c = TransferController("com.tapandpass", { name }, transport, object : FileSink {
+        val c: TransferController = TransferController("com.tapandpass", { name }, transport, TextSink(object : FileSink {
             override fun hasRoom(files: List<FileInfo>) = true
             override fun create(index: Int, info: FileInfo) = object : IncomingFile {
                 val out = ByteArrayOutputStream()
@@ -70,7 +73,8 @@ class ControllerTest {
                 override fun commit() { saved += info.name }
                 override fun abort() = Unit
             }
-        }, { null }, {})
+        }) { onText(it) }, { null }, {})
+        private fun onText(text: String) = c.onText(text)
         val connected get() = c.state.value.connection is Connection.Connected
         fun open() { c.setReady(true); c.setVisible(Screen.FULL, true) }
         fun tag(): TagInfo {
@@ -160,6 +164,20 @@ class ControllerTest {
         waitUntil { b.c.state.value.phase is Phase.Incoming && b.c.state.value.destinations.isEmpty() && b.c.state.value.saved.isEmpty() }
     }
 
+    @Test fun `a link arrives as text and is not saved`() {
+        val a = phone("Ana"); val b = phone("Luis")
+        val link = "Café: https://example.com/a?b=1"
+        a.c.select(listOf(PickedFiles.text(link), file("photo.jpg"))); a.open(); val tag = a.tag(); b.c.onPeerTag(tag); b.open()
+        waitUntil { b.c.state.value.phase is Phase.Incoming }
+        assertTrue(b.c.state.value.texts.isEmpty())
+        b.c.accept()
+        waitUntil { (b.c.state.value.phase as? Phase.Finished)?.result == Result.Success }
+        assertEquals(listOf(link), b.c.state.value.texts); assertEquals(listOf("photo.jpg"), b.saved.toList())
+        assertEquals("https://example.com/a?b=1", Texts.link(link))
+        assertNull("only web addresses can be opened", Texts.link("javascript:alert(1) file:///sdcard/a intent://b"))
+        assertFalse("too long to show: goes as a file", PickedFiles.text("a".repeat(70_000)).info.isText)
+    }
+
     @Test fun `if both have files the connection lasts until both are sent`() {
         val a = phone("Ana"); val b = phone("Luis")
         a.c.select(listOf(file("a.jpg"))); b.c.select(listOf(file("b.jpg")))
@@ -216,6 +234,7 @@ class ControllerTest {
         a.open(); b.open(); b.c.onPeerTag(a.tag())
         waitUntil { b.c.state.value.notice != null && b.c.tagMessage != null }
         assertEquals(Connection.Waiting, b.c.state.value.connection)
+        assertEquals("connecting: IOException", b.c.state.value.problem)
     }
 
     private companion object {

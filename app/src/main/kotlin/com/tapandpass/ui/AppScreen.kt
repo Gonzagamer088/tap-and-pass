@@ -11,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -24,19 +25,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -45,7 +51,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -54,9 +62,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,8 +85,10 @@ import com.tapandpass.AppState
 import com.tapandpass.Connection
 import com.tapandpass.Folder
 import com.tapandpass.Missing
+import com.tapandpass.Notice
 import com.tapandpass.Options
 import com.tapandpass.R
+import com.tapandpass.core.FailReason
 import com.tapandpass.core.FileInfo
 import com.tapandpass.core.OutgoingFile
 import com.tapandpass.core.Phase
@@ -99,11 +113,17 @@ interface Actions {
     fun setName(value: String)
     fun setChooseEach(value: Boolean)
     fun finishWelcome()
+    fun copyText(text: String)
+    fun openLink(link: String)
+    fun copyReport()
+    fun shareApp()
 }
 
 @Composable
 fun AppScreen(state: AppState, missing: Missing?, actions: Actions, options: Options = Options(welcomed = true)) {
     var settings by rememberSaveable { mutableStateOf(false) }
+    var gettingApp by rememberSaveable { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
     val view = LocalView.current
     val connected = state.connection is Connection.Connected
     LaunchedEffect(connected) {
@@ -111,28 +131,29 @@ fun AppScreen(state: AppState, missing: Missing?, actions: Actions, options: Opt
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            state.notice?.let { NoticeBar(Texts.notice(it), actions::clearNotice) }
+            state.notice?.let { NoticeBar(it, actions) }
             val c = state.connection
             when (val p = state.phase) {
-                is Phase.Finished -> Finished(p, state.saved, actions)
+                is Phase.Finished -> Finished(p, state, actions)
                 is Phase.Incoming -> Incoming(p, c, state, options, actions)
                 is Phase.Offering -> Busy(stringResource(R.string.waiting_title), stringResource(R.string.waiting_detail, Texts.peer(c)), actions)
                 is Phase.Preparing -> Busy(stringResource(R.string.preparing_title), stringResource(R.string.preparing_detail), actions)
                 is Phase.Transferring -> Transferring(p, c, actions)
                 else -> when {
                     c is Connection.Connected -> Connected(state, c, actions)
-                    c == Connection.Waiting && !options.welcomed && missing != Missing.NFC_HARDWARE -> OptionsPage(
-                        stringResource(R.string.welcome_title, stringResource(R.string.app_name)), stringResource(R.string.welcome_detail),
-                        stringResource(R.string.continue_button), options, actions, actions::finishWelcome,
-                    )
+                    c == Connection.Waiting && !options.welcomed && missing != Missing.NFC_HARDWARE -> Welcome(step, { step = it }, missing, options, actions)
                     c == Connection.Waiting && settings -> {
                         BackHandler { settings = false }
-                        OptionsPage(stringResource(R.string.settings), null, stringResource(R.string.done), options, actions) { settings = false }
+                        Settings(options, actions) { settings = false }
+                    }
+                    c == Connection.Waiting && gettingApp -> {
+                        BackHandler { gettingApp = false }
+                        GetApp(actions) { gettingApp = false }
                     }
                     missing != null -> Setup(missing, actions)
                     else -> {
                         if (c == Connection.Waiting) TextButton({ settings = true }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.settings)) }
-                        Home(state, actions)
+                        Home(state, actions) { gettingApp = true }
                     }
                 }
             }
@@ -161,7 +182,7 @@ fun PopupScreen(state: AppState, missing: Missing?, actions: Actions, sharing: B
             ) {
                 Column(Modifier.padding(24.dp)) {
                     when (val p = state.phase) {
-                        is Phase.Finished -> Finished(p, state.saved, actions)
+                        is Phase.Finished -> Finished(p, state, actions)
                         is Phase.Incoming -> Incoming(p, c, state, options, actions)
                         is Phase.Offering -> Busy(stringResource(R.string.waiting_title), stringResource(R.string.waiting_detail, Texts.peer(c)), actions)
                         is Phase.Preparing -> Busy(stringResource(R.string.preparing_title), stringResource(R.string.preparing_detail), actions)
@@ -173,7 +194,10 @@ fun PopupScreen(state: AppState, missing: Missing?, actions: Actions, sharing: B
                                 Heading(stringResource(R.string.home_title), state.notice?.let { Texts.notice(it) } ?: stringResource(R.string.share_detail))
                                 Selection(state, actions)
                             }
-                            state.notice != null -> Page({ PrimaryButton(stringResource(R.string.close), close) }) { Heading(Texts.notice(state.notice), stringResource(R.string.retry_detail)) }
+                            state.notice != null -> Page({
+                                PrimaryButton(stringResource(R.string.close), close)
+                                if (state.notice == Notice.ConnectFailed) CopyButton(stringResource(R.string.copy_report), actions::copyReport)
+                            }) { Heading(Texts.notice(state.notice), stringResource(R.string.retry_detail)) }
                             else -> Page({ SecondaryButton(stringResource(R.string.cancel), close) }) {
                                 Heading(stringResource(R.string.connecting_title), stringResource(R.string.connecting_detail))
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -189,8 +213,11 @@ fun PopupScreen(state: AppState, missing: Missing?, actions: Actions, sharing: B
 private val LocalCompact = staticCompositionLocalOf { false }
 
 @Composable
-private fun ColumnScope.Home(state: AppState, actions: Actions) = Page(
-    buttons = { PickButton(state, actions) },
+private fun ColumnScope.Home(state: AppState, actions: Actions, getApp: () -> Unit) = Page(
+    buttons = {
+        PickButton(state, actions)
+        if (state.connection == Connection.Waiting) TextButton(getApp) { Text(stringResource(R.string.get_app)) }
+    },
 ) {
     val connecting = state.connection == Connection.Connecting
     Phones(if (connecting) 1f else null)
@@ -227,11 +254,12 @@ private fun ColumnScope.Incoming(p: Phase.Incoming, c: Connection, state: AppSta
         SecondaryButton(stringResource(R.string.reject), actions::reject)
     },
 ) {
-    Heading(stringResource(R.string.incoming_title, Texts.peer(c)), Texts.summary(p.files))
+    val onlyText = p.files.all { it.isText }
+    Heading(stringResource(if (onlyText) R.string.incoming_text_title else R.string.incoming_title, Texts.peer(c)), if (onlyText) null else Texts.summary(p.files))
     (c as? Connection.Connected)?.let { Text(stringResource(R.string.code_label, it.code), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(p.files) { index, file ->
-            if (!options.chooseEach) FileRow(file)
+            if (!options.chooseEach || file.isText) FileRow(file)
             else FileRow(file, Texts.folder(state.destinations[index] ?: options.folder)) {
                 val change = stringResource(R.string.change_folder_of, file.name)
                 TextButton({ actions.pickFolderFor(index) }, Modifier.semantics { contentDescription = change }) { Text(stringResource(R.string.change)) }
@@ -275,19 +303,31 @@ private fun ColumnScope.Transferring(p: Phase.Transferring, c: Connection, actio
 }
 
 @Composable
-private fun ColumnScope.Finished(p: Phase.Finished, saved: List<Folder?>, actions: Actions) {
+private fun ColumnScope.Finished(p: Phase.Finished, state: AppState, actions: Actions) {
+    val saved = state.saved
+    val texts = if (p.outgoing) emptyList() else state.texts
+    val link = texts.singleOrNull()?.let(Texts::link)
+    val failed = (p.result as? Result.Failed)?.reason
     val (title, detail) = Texts.result(p, saved)
     // Files spread over several folders have no single place to open.
-    val canOpen = !p.outgoing && p.result == Result.Success && (saved.size < 2 || null in saved)
+    val canOpen = !p.outgoing && p.result == Result.Success && !p.files.all { it.isText } && (saved.size < 2 || null in saved)
     Page(
         buttons = {
             if (canOpen) PrimaryButton(stringResource(if (saved.singleOrNull() != null) R.string.open_folder else R.string.view_downloads), actions::openDownloads)
+            if (link != null) PrimaryButton(stringResource(R.string.open_link)) { actions.openLink(link) }
+            if (texts.isNotEmpty()) CopyButton(stringResource(R.string.copy)) { actions.copyText(texts.joinToString("\n\n")) }
+            if (failed in REPORTABLE) CopyButton(stringResource(R.string.copy_report), actions::copyReport)
             val leave = stringResource(if (LocalCompact.current) R.string.close else R.string.continue_button)
-            if (canOpen) SecondaryButton(leave, actions::dismiss) else PrimaryButton(leave, actions::dismiss)
+            if (canOpen || texts.isNotEmpty()) SecondaryButton(leave, actions::dismiss) else PrimaryButton(leave, actions::dismiss)
         },
     ) {
         if (p.result == Result.Success) Phones(1f)
         Heading(title, detail)
+        texts.forEach {
+            SelectionContainer {
+                Text(it, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(16.dp))
+            }
+        }
     }
 }
 
@@ -310,33 +350,102 @@ private fun ColumnScope.Setup(missing: Missing, actions: Actions) {
     }
 }
 
-/** The first screen and the settings: the same choices with a different heading. */
+/** First launch: one choice per step, and permissions last. */
 @Composable
-private fun ColumnScope.OptionsPage(title: String, detail: String?, button: String, options: Options, actions: Actions, done: () -> Unit) = Page(
-    buttons = { PrimaryButton(button, done) },
+private fun ColumnScope.Welcome(step: Int, go: (Int) -> Unit, missing: Missing?, options: Options, actions: Actions) {
+    BackHandler(step > 0) { go(step - 1) }
+    Column(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.step, step + 1, STEPS), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (step > 0) TextButton({ go(step - 1) }) { Text(stringResource(R.string.back)) }
+        }
+        LinearProgressIndicator({ (step + 1f) / STEPS }, Modifier.fillMaxWidth())
+    }
+    if (step == STEPS - 1) {
+        if (missing != null) Setup(missing, actions)
+        else Page({ PrimaryButton(stringResource(R.string.done), actions::finishWelcome) }) {
+            Phones(null)
+            Heading(stringResource(R.string.ready_title), stringResource(R.string.home_detail))
+        }
+        return
+    }
+    Page({ PrimaryButton(stringResource(R.string.continue_button)) { go(step + 1) } }) {
+        when (step) {
+            0 -> {
+                Heading(stringResource(R.string.welcome_title, stringResource(R.string.app_name)), stringResource(R.string.welcome_detail))
+                NameField(options, actions)
+            }
+            1 -> {
+                Heading(stringResource(R.string.folder_label), stringResource(R.string.folder_detail))
+                FolderChoice(Texts.folder(options.folder), null, options, actions)
+            }
+            else -> {
+                Heading(stringResource(R.string.each_title), stringResource(R.string.each_detail))
+                Column(Modifier.selectableGroup()) {
+                    RadioRow(stringResource(R.string.each_same), !options.chooseEach) { actions.setChooseEach(false) }
+                    RadioRow(stringResource(R.string.choose_each), options.chooseEach) { actions.setChooseEach(true) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Settings(options: Options, actions: Actions, done: () -> Unit) = Page(
+    buttons = { PrimaryButton(stringResource(R.string.done), done) },
 ) {
-    Heading(title, detail)
+    Heading(stringResource(R.string.settings), null)
+    NameField(options, actions)
+    FolderChoice(stringResource(R.string.folder_label), Texts.folder(options.folder), options, actions)
+    SwitchRow(stringResource(R.string.choose_each), stringResource(R.string.choose_each_detail), options.chooseEach, actions::setChooseEach)
+    Text(stringResource(R.string.report_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    CopyButton(stringResource(R.string.copy_report), actions::copyReport)
+}
+
+/** For the phone that does not have the app yet. */
+@Composable
+private fun ColumnScope.GetApp(actions: Actions, done: () -> Unit) = Page(
+    buttons = {
+        PrimaryButton(stringResource(R.string.done), done)
+        SecondaryButton(stringResource(R.string.share_link), actions::shareApp)
+    },
+) {
+    Heading(stringResource(R.string.get_app_title), stringResource(R.string.get_app_detail))
+    // Always dark on white, also in the dark theme: many cameras cannot read it the other way around.
+    Image(
+        ImageBitmap.imageResource(R.drawable.download_code), stringResource(R.string.get_app_code),
+        Modifier.align(Alignment.CenterHorizontally).background(Color.White, RoundedCornerShape(16.dp)).padding(8.dp).size(256.dp),
+        filterQuality = FilterQuality.None,
+    )
+}
+
+@Composable
+private fun NameField(options: Options, actions: Actions) {
     var name by rememberSaveable { mutableStateOf(options.name) }
     OutlinedTextField(
         name, { name = it.take(MAX_NAME); actions.setName(name) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.name_label)) }, singleLine = true,
     )
-    Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(stringResource(R.string.folder_label), fontWeight = FontWeight.Medium)
-                Text(Texts.folder(options.folder), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(actions::pickFolder) { Text(stringResource(R.string.change)) }
+}
+
+@Composable
+private fun FolderChoice(title: String, detail: String?, options: Options, actions: Actions) = Column {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(title, fontWeight = FontWeight.Medium)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        if (options.folder != null) TextButton(actions::useDownloads) { Text(stringResource(R.string.use_downloads)) }
+        TextButton(actions::pickFolder) { Text(stringResource(R.string.change)) }
     }
-    SwitchRow(stringResource(R.string.choose_each), stringResource(R.string.choose_each_detail), options.chooseEach, actions::setChooseEach)
+    if (options.folder != null) TextButton(actions::useDownloads) { Text(stringResource(R.string.use_downloads)) }
 }
 
 // --- Building blocks ---
 
 private const val MAX_NAME = 60
+private const val STEPS = 4
+/** Failures that the person cannot solve just by reading the message. */
+private val REPORTABLE = setOf(FailReason.STORAGE, FailReason.CORRUPT, FailReason.WIFI_LOST, FailReason.PROTOCOL)
 
 @Composable
 private fun ColumnScope.Page(buttons: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -387,11 +496,11 @@ private fun Phones(closeness: Float?) {
 @Composable
 private fun Selection(state: AppState, actions: Actions) {
     if (state.selected.isNotEmpty()) {
-        Text(Texts.summary(state.selected.map { it.info }), fontWeight = FontWeight.SemiBold)
+        if (!state.selected.all { it.info.isText }) Text(Texts.summary(state.selected.map { it.info }), fontWeight = FontWeight.SemiBold)
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.selected) { file ->
                 FileRow(file.info) {
-                    val remove = stringResource(R.string.remove_file, file.info.name)
+                    val remove = stringResource(R.string.remove_file, Texts.name(file.info))
                     TextButton({ actions.unselect(file) }, Modifier.semantics { contentDescription = remove }) { Text(stringResource(R.string.remove)) }
                 }
             }
@@ -419,20 +528,40 @@ private fun FileRow(file: FileInfo, folder: String? = null, trailing: @Composabl
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        Text(file.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        Text(Texts.name(file), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         Text(listOfNotNull(Texts.size(file.size), folder).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     trailing()
 }
 
 @Composable
-private fun NoticeBar(text: String, dismiss: () -> Unit) = Row(
+private fun NoticeBar(notice: Notice, actions: Actions) = Column(
     Modifier.widthIn(max = 480.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)).padding(start = 16.dp)
         .semantics { liveRegion = LiveRegionMode.Polite },
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(Texts.notice(notice), Modifier.weight(1f).padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurface)
+        TextButton(actions::clearNotice) { Text(stringResource(R.string.close)) }
+    }
+    if (notice == Notice.ConnectFailed) {
+        var copied by remember { mutableStateOf(false) }
+        TextButton({ actions.copyReport(); copied = true }, Modifier.align(Alignment.End)) { Text(stringResource(if (copied) R.string.copied else R.string.copy_report)) }
+    }
+}
+
+@Composable
+private fun RadioRow(title: String, selected: Boolean, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(text, Modifier.weight(1f).padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurface)
-    TextButton(dismiss) { Text(stringResource(R.string.close)) }
+    RadioButton(selected, null)
+    Text(title, Modifier.padding(start = 16.dp))
+}
+
+@Composable
+private fun CopyButton(text: String, onClick: () -> Unit) {
+    var copied by remember { mutableStateOf(false) }
+    SecondaryButton(if (copied) stringResource(R.string.copied) else text) { onClick(); copied = true }
 }
 
 @Composable

@@ -42,14 +42,16 @@ You need two phones with Android 10 or later and NFC. On both of them:
 
 1. [Download the APK](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk),
    open it and allow installing apps from unknown sources.
-2. Open the app once and grant the permissions it asks for.
+2. Open the app once: it asks for your name, where to save files and the permissions it needs.
+
+Once one phone has it, tap "The other phone doesn't have the app?" and scan the code with the other one.
 
 To get new versions automatically, add it to [Obtainium](https://github.com/ImranR98/Obtainium) with the
 button above.
 
 ## Use
 1. Open the app and choose the files. You can also share them to Tap and Pass from the gallery or any
-   other app.
+   other app, and links and texts too: the other phone can open or copy them.
 2. Hold the phones back to back. The other one must have NFC on and its screen on and unlocked.
 3. Tap Accept on the other phone. Once they are connected you can move them apart a little.
 
@@ -85,7 +87,7 @@ released app before installing it.
 We are looking for contributors. Bug reports, translations and pull requests are welcome: see
 [CONTRIBUTING.md](CONTRIBUTING.md), and ask anything on [Discord](https://discord.gg/YpknFdmeQA). If it
 doesn't work on your phones, [open an issue](https://github.com/Gonzagamer088/tap-and-pass/issues/new/choose)
-with their models.
+with their models and the report from Settings.
 
 ## License
 [GNU General Public License v3.0](LICENSE)

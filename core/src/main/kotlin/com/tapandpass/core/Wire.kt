@@ -13,7 +13,15 @@ internal object Wire {
     fun <T> read(data: ByteArray, block: DataInputStream.() -> T): T = DataInputStream(ByteArrayInputStream(data)).block()
 }
 
-data class FileInfo(val name: String, val size: Long, val mime: String)
+data class FileInfo(val name: String, val size: Long, val mime: String) {
+    /** A text or link to copy or open instead of saving it. Earlier versions save it as a file. */
+    val isText get() = mime == TEXT && size <= MAX_TEXT
+
+    companion object {
+        const val TEXT = "application/vnd.tapandpass.text"
+        const val MAX_TEXT = 64 * 1024L
+    }
+}
 
 data class WifiCredentials(val network: String, val passphrase: String, val port: Int)
 

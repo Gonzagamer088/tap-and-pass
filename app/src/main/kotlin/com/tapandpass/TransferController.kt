@@ -1,6 +1,7 @@
 package com.tapandpass
 
 import com.tapandpass.core.Established
+import com.tapandpass.core.FailReason
 import com.tapandpass.core.FileSink
 import com.tapandpass.core.Handshake
 import com.tapandpass.core.HostSession
@@ -56,6 +57,10 @@ data class AppState(
     val destinations: Map<Int, Folder> = emptyMap(),
     /** Where the last files received are, without repeating; null is Downloads. */
     val saved: List<Folder?> = emptyList(),
+    /** Texts and links received in the last transfer; they are not saved anywhere. */
+    val texts: List<String> = emptyList(),
+    /** The last thing that failed, for the report. */
+    val problem: String? = null,
 )
 
 /**
@@ -129,7 +134,7 @@ class TransferController(
     /** We touched a phone with the app open that can't connect. If we are already joined to it, that is expected. */
     fun onPeerBusy() = exec.execute {
         mutableState.update {
-            if (pendingTag == null && it.connection == Connection.Waiting && it.phase == Phase.Idle) it.copy(notice = Notice.ConnectFailed) else it
+            if (pendingTag == null && it.connection == Connection.Waiting && it.phase == Phase.Idle) it.copy(notice = Notice.ConnectFailed, problem = "the other phone could not connect") else it
         }
     }
 
@@ -152,6 +157,7 @@ class TransferController(
         mutableState.update { if (it.phase is Phase.Incoming) it.copy(destinations = it.destinations + (index to folder)) else it }
     }
     fun onSaved(folder: Folder?) = mutableState.update { if (folder in it.saved) it else it.copy(saved = it.saved + folder) }
+    fun onText(text: String) = mutableState.update { it.copy(texts = it.texts + text) }
 
     fun send() = exec.execute { offerSelected() }
     fun accept() = exec.execute { session?.accept(!mutableState.value.bluetoothOnly) }
@@ -225,7 +231,9 @@ class TransferController(
         }
     }
 
-    private fun discoverable(ok: Boolean) = mutableState.update { it.copy(discoverable = ok) }
+    private fun discoverable(ok: Boolean) = mutableState.update {
+        it.copy(discoverable = ok, problem = if (ok) it.problem else "Bluetooth could not start")
+    }
 
     private fun stopHosting() {
         tagMessage = null
@@ -287,7 +295,8 @@ class TransferController(
         val c = transport.connector(tag)
         connector = c
         thread(name = "typ-connect", isDaemon = true) {
-            val est = runCatching { c.connect() }.getOrNull()?.let { link ->
+            val attempt = runCatching { c.connect() }
+            val est = attempt.getOrNull()?.let { link ->
                 guarded(link) { Handshake.client(link, tag, own, deviceName()) }
             }
             exec.execute {
@@ -299,7 +308,10 @@ class TransferController(
                     }
                     if (est == null) {
                         mutableState.update {
-                            it.copy(connection = Connection.Waiting, notice = Notice.ConnectFailed)
+                            it.copy(
+                                connection = Connection.Waiting, notice = Notice.ConnectFailed,
+                                problem = "connecting: " + (attempt.exceptionOrNull()?.let { e -> e.javaClass.simpleName } ?: "handshake"),
+                            )
                         }
                         // Keep answering: the other phone may have rejected us because it is the one calling.
                         hosting?.takeIf { screens.any(Screen::readable) }?.let { tagMessage = NdefMessageBuilder.build(it.session.tag, packageName) }
@@ -364,11 +376,21 @@ class TransferController(
         }
         mutableState.update {
             val sent = phase is Phase.Finished && phase.outgoing && phase.result == Result.Success
-            val new = it.copy(phase = phase, selected = if (sent) emptyList() else it.selected)
-            if (phase is Phase.Incoming) new.copy(destinations = emptyMap(), saved = emptyList()) else new
+            val new = it.copy(phase = phase, selected = if (sent) emptyList() else it.selected, problem = problem(it.phase, phase) ?: it.problem)
+            if (phase is Phase.Incoming) new.copy(destinations = emptyMap(), saved = emptyList(), texts = emptyList()) else new
         }
         if (phase is Phase.Incoming || phase is Phase.Offering) left = null
         if (phase is Phase.Finished && phase.result == Result.Success) onAllSent(from, phase.outgoing)
+    }
+
+    private fun problem(before: Phase, now: Phase): String? {
+        val failed = (now as? Phase.Finished)?.result as? Result.Failed ?: return null
+        if (failed.reason == FailReason.CANCELLED) return null
+        return listOfNotNull(
+            failed.reason.name, if (now.outgoing) "sending" else "receiving",
+            (before as? Phase.Transferring)?.let { if (it.overWifi) "Wi-Fi Direct" else "Bluetooth" },
+            if (failed.byPeer) "reported by the other phone" else null,
+        ).joinToString()
     }
 
     /** Transfer complete: end the connection, unless this phone still has something to send. */

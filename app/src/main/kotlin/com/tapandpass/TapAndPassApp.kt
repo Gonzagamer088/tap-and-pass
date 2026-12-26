@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import com.tapandpass.storage.FolderSink
+import com.tapandpass.storage.TextSink
 import com.tapandpass.transport.BleL2capTransport
 import com.tapandpass.transport.WifiDirectTransport
 
@@ -19,7 +20,9 @@ class TapAndPassApp : Application() {
             packageName = packageName,
             deviceName = { options.deviceName },
             transport = BleL2capTransport(this),
-            sink = FolderSink(this, { controller.state.value.destinations[it] ?: options.state.value.folder }) { controller.onSaved(it) },
+            sink = TextSink(
+                FolderSink(this, { controller.state.value.destinations[it] ?: options.state.value.folder }) { controller.onSaved(it) },
+            ) { controller.onText(it) },
             wifi = { WifiDirectTransport.create(this) },
             onConnected = { TransferService.start(this) },
         )
