@@ -53,7 +53,8 @@ phones and note their models. Phone A has the app open:
 
 ## Translations
 Texts live in `app/src/main/res/values*/strings.xml`. Every language must have every text. Corrections
-from native speakers are especially useful.
+from native speakers are especially useful: [TRANSLATING.md](TRANSLATING.md) explains how to send them,
+even without programming.
 
 ## License
 Contributions are published under the [GNU General Public License v3.0](LICENSE).

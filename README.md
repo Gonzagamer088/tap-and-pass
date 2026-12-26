@@ -72,8 +72,8 @@ If the first touch doesn't connect, move the phones: the NFC antenna's position 
 ## Languages
 English (default), Spanish, Portuguese, French, German, Italian, Russian, Arabic, Hindi, Simplified
 Chinese, Japanese and Korean. The app follows the phone's language; on Android 13 or later it can be
-changed just for this app in Settings. To add one, copy `app/src/main/res/values/strings.xml` to
-`values-<language>/` and translate it.
+changed just for this app in Settings. No native speaker has reviewed the translations yet: to correct
+one or add a language, see [TRANSLATING.md](TRANSLATING.md).
 
 ## Build
 Open the folder in Android Studio, or use JDK 21 and the Android 36 SDK:
