@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Tap and Pass</string>
     <string name="nfc_service_description">Připojit se s jiným telefonem</string>
     <string name="channel_name">Převody</string>
-    <string name="pick_files">Vyber Soubor/y</string>
+    <string name="pick_files">Vyber soubor/y</string>
     <string name="add_more">Přidat více</string>
     <string name="disconnect">Odpojit</string>
     <string name="accept">Přijmout</string>
@@ -21,7 +20,7 @@
     <string name="connecting_title">Připojování</string>
     <string name="connecting_detail">Můžete dát mobily od sebe trochu.</string>
     <string name="radio_title">Není možné se připojit</string>
-    <string name="radio_detail">Bluetooth Nereaguje, Vypněte a zapněte Bluetooth,pak restartujte aplikaci.</string>
+    <string name="radio_detail">Bluetooth nereaguje, Vypněte a zapněte Bluetooth,pak restartujte aplikaci.</string>
     <string name="connected_title">Připojeno k %1$s</string>
     <string name="connected_detail">Oba mobily by měly mít tento kód:</string>
     <string name="code_label">Code %1$s</string>
@@ -47,8 +46,8 @@
     <string name="rejected_title">Odmítnuto</string>
     <string name="rejected_detail">Druhý člověk odmítnul soubory.</string>
     <string name="cancelled_title">Zrušeno</string>
-    <string name="cancelled_by_peer">Druhý člověk odmítnul převod.</string>
-    <string name="cancelled_by_you">Odmítnul/a jste převod.</string>
+    <string name="cancelled_by_peer">Druhý člověk zrušil převod.</string>
+    <string name="cancelled_by_you">Zrušil/a jste převod.</string>
     <string name="no_space_title">Není dostatek místa</string>
     <string name="no_space_detail">Druhý mobil nemá dostatek místa. Uvolněte trochu místa a odešlete znovu.</string>
     <string name="storage_title">Nepodařilo se uložit soubor</string>
@@ -58,7 +57,7 @@
     <string name="source_title">Nepodařilo se přečíst soubor</string>
     <string name="source_detail">Soubor se změnil nebo už není k dispozici. Vyberte ho prosím znovu.</string>
     <string name="lost_title">Připojení ztraceno</string>
-    <string name="lost_detail">Dejte oba mobily víc k sobě, nebo zapněte “%1$s”.</string>
+    <string name="lost_detail">Dejte oba mobily víc k sobě, nebo zapněte “%1$s” a pošlete znovu.</string>
     <string name="busy_title">Druhý mobil je zaměstnaný</string>
     <string name="busy_detail">Už probíhá převod. Vyčkejte než bude hotový.</string>
     <string name="protocol_title">Převod přerušen</string>
@@ -83,7 +82,7 @@
     <string name="change_folder_of">Změnit složku pro %1$s</string>
     <string name="use_downloads">Použít Stahování</string>
     <string name="choose_each">Vybrat složku pro každý přijatý soubor</string>
-    <string name="choose_each_detail">Před přijatím, Můžete změnit kde každý soubor je ukládán.</string>
+    <string name="choose_each_detail">Před přijatím, můžete změnit kde každý soubor je ukládán.</string>
     <string name="saved_in">Uloženo v %1$s.</string>
     <string name="open_folder">Otevřít složku</string>
     <string name="step">Krok %1$d z %2$d</string>
@@ -95,11 +94,11 @@
     <string name="ready_title">Vše připraveno</string>
     <string name="get_app">Má druhý telefon tuto aplikaci staženou?</string>
     <string name="get_app_title">Stáhněte si tuto aplikaci na druhém telefonu</string>
-    <string name="get_app_detail">Skenujte tento with its camera and install the file it downloads. That phone only needs internet for this.</string>
+    <string name="get_app_detail">Skenujte tento kód a nainstalujte si soubor. Mobil potřebuje internet pro tohle.</string>
     <string name="get_app_code">QR Kód na stáhnutí aplikace</string>
     <string name="share_link">Sdílet odkaz</string>
     <string name="text_item">Text nebo odkaz</string>
-    <string name="incoming_text_title">%1$s vám chce poslat soubor či odkaz</string>
+    <string name="incoming_text_title">%1$s vám chce poslat text či odkaz</string>
     <string name="copy">Zkopírovat</string>
     <string name="copied">Zkopírováno</string>
     <string name="open_link">Otevřít odkaz</string>
@@ -108,7 +107,7 @@
     <string name="setup_no_nfc_title">Tento mobil nemá funkci NFC</string>
     <string name="setup_no_nfc_detail">Aplikace to potřebuje k připojení k jinému mobilu.</string>
     <string name="setup_permissions_title">Povolte připojení k telefonům v blízkosti k správnému fungování aplikace</string>
-    <string name="setup_permissions_detail">Je to potřebné k odesílání a příjímání souborů. Oznámení ukazují .</string>
+    <string name="setup_permissions_detail">Je to potřebné k odesílání a příjímání souborů. Oznámení ukazují kolik procent bylo staženo.</string>
     <string name="setup_location_permission_detail">Android se také ptá na lokaci k vyhledání ostatních zařízení. Tato aplikace si je nehledá či ukládá.</string>
     <string name="setup_permissions_button">Dát povolení</string>
     <string name="setup_nfc_title">Zapnout NFC</string>
@@ -120,12 +119,12 @@
     <string name="setup_location_detail">Tato verze Androidu to potřebuje na hledání zařízení. Tato aplikace si to nevyhledává.</string>
     <string name="setup_location_button">Otevřít nastavení polohy</string>
     <plurals name="send_files">
-        <item quantity="one">Poslat %d Soubor</item>
-        <item quantity="other">Poslat %d Souborů/item>
+        <item quantity="one">Poslat %d soubor</item>
+        <item quantity="other">Poslat %d souborů</item>
     </plurals>
     <plurals name="files_summary">
         <item quantity="one">%1$d soubor · %2$s</item>
-        <item quantity="other">%1$d soubory · %2$s</item>
+        <item quantity="other">%1$d souborů · %2$s</item>
     </plurals>
     <plurals name="notice_unreadable">
         <item quantity="one">%d soubor se nedá přečíst.</item>
