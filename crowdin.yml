@@ -1,0 +1,9 @@
+# Crowdin's own message has [ci skip], which would leave the required checks waiting forever.
+commit_message: "Update %language% translations"
+append_commit_message: false
+pull_request_title: "Update translations"
+
+files:
+  - source: /app/src/main/res/values/strings.xml
+    translation: /app/src/main/res/values-%two_letters_code%/strings.xml
+    type: android
