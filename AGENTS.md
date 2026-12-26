@@ -46,7 +46,7 @@ changing the UI or a text.
 - Don't change `applicationId` or remove `vcsInfo.include = false`, which keeps the build reproducible.
 
 ## Texts
-Every text lives in `app/src/main/res/values*/strings.xml` and must be in all 12 languages. Use `’`
+Every text lives in `app/src/main/res/values*/strings.xml` and must be in all 13 languages. Use `’`
 instead of a straight apostrophe, and keep placeholders such as `%1$s`. Check Arabic too: it is written
 from right to left.
 

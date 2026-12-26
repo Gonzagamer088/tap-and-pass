@@ -1,7 +1,7 @@
 # Translating
 
-Tap and Pass is in 12 languages, and no native speaker has reviewed them yet. If you speak one of them,
-even a small correction helps. You don't need to know how to program or install anything.
+Tap and Pass is in 13 languages, and native speakers haven't reviewed most of them yet. If you speak
+one of them, even a small correction helps. You don't need to know how to program or install anything.
 
 ## Fix a translation from the browser
 1. Open the file of your language, for example
@@ -21,7 +21,8 @@ even a small correction helps. You don't need to know how to program or install 
 | French | [values-fr](app/src/main/res/values-fr/strings.xml) | Portuguese | [values-pt](app/src/main/res/values-pt/strings.xml) |
 | German | [values-de](app/src/main/res/values-de/strings.xml) | Russian | [values-ru](app/src/main/res/values-ru/strings.xml) |
 | Hindi | [values-hi](app/src/main/res/values-hi/strings.xml) | Spanish | [values-es](app/src/main/res/values-es/strings.xml) |
-| Italian | [values-it](app/src/main/res/values-it/strings.xml) | English (original) | [values](app/src/main/res/values/strings.xml) |
+| Italian | [values-it](app/src/main/res/values-it/strings.xml) | Czech | [values-cs](app/src/main/res/values-cs/strings.xml) |
+| English (original) | [values](app/src/main/res/values/strings.xml) | | |
 
 Would you rather not use GitHub? Send the correction on [Discord](https://discord.gg/YpknFdmeQA).
 
