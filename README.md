@@ -42,7 +42,7 @@ You need two phones with Android 10 or later and NFC. On both of them:
 
 1. [Download the APK](https://github.com/Gonzagamer088/tap-and-pass/releases/latest/download/tap-and-pass.apk),
    open it and allow installing apps from unknown sources.
-2. Open the app once and follow its four steps: your name, the folder, each file and the permissions.
+2. Open the app once: it asks for your name, where to save files and the permissions it needs.
 
 Once one phone has it, tap "The other phone doesn't have the app?" and scan the code with the other one.
 
