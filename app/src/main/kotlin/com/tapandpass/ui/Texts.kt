@@ -30,7 +30,13 @@ internal object Texts {
 
     @Composable
     fun summary(files: List<FileInfo>): String =
-        pluralStringResource(R.plurals.files_summary, files.size, files.size, size(files.sumOf { it.size }))
+        if (files.all { it.isText }) stringResource(R.string.text_item) else pluralStringResource(R.plurals.files_summary, files.size, files.size, size(files.sumOf { it.size }))
+
+    @Composable
+    fun name(file: FileInfo): String = if (file.isText) stringResource(R.string.text_item) else file.name
+
+    /** The first web address in a received text. */
+    fun link(text: String): String? = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(text)?.value
 
     @Composable
     fun peer(c: Connection): String =
@@ -64,9 +70,10 @@ internal object Texts {
     fun folder(f: Folder?): String = f?.name ?: stringResource(R.string.downloads_folder, DownloadsSink.FOLDER)
 
     @Composable
-    fun result(p: Phase.Finished, saved: List<Folder?>): Pair<String, String> = when (val r = p.result) {
+    fun result(p: Phase.Finished, saved: List<Folder?>): Pair<String, String?> = when (val r = p.result) {
         Result.Success ->
             if (p.outgoing) stringResource(R.string.sent_title) to summary(p.files)
+            else if (p.files.all { it.isText }) stringResource(R.string.received_title) to null
             else stringResource(R.string.received_title) to
                 summary(p.files) + "\n" + if (saved.all { it == null }) stringResource(R.string.received_detail, DownloadsSink.FOLDER)
                 else stringResource(R.string.saved_in, saved.map { folder(it) }.joinToString())

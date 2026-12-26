@@ -47,6 +47,7 @@ phones and note their models. Phone A has the app open:
 - Tap the notification during a transfer: opens the card
 - Share from the gallery, keep going in background, and everything arrives
 - Choose another folder in Settings, and a different one for a single file: each lands where it should
+- Share a link from the browser: the other phone can open and copy it, and nothing is saved
 - Decline; cancel from each side; walk away halfway
 - Turn the screen off during a transfer
 

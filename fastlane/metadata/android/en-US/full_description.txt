@@ -4,7 +4,7 @@ NFC connects the phones, and the files travel encrypted over Wi-Fi Direct, or ov
 
 * Only the sender needs to have the app open
 * Works offline, with no accounts and no pairing
-* Share straight from the gallery or any other app
+* Share files, links and texts straight from any other app
 * Available in 12 languages
 
 Both phones need Android 10 or later, NFC and the app installed.

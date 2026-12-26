@@ -65,6 +65,27 @@ class LaunchTest {
         activity.pause().stop().destroy()
     }
 
+    @Test fun `a shared link is ready to send, and a caption does not replace its file`() {
+        val share = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName).putExtra(Intent.EXTRA_TEXT, " https://example.com ")
+        val activity = Robolectric.buildActivity(PopupActivity::class.java, share).setup()
+        val end = System.nanoTime() + 5_000_000_000
+        while (app.controller.state.value.selected.isEmpty()) { assertTrue("not selected", System.nanoTime() < end); Thread.sleep(5) }
+        val sent = app.controller.state.value.selected.single()
+        assertTrue(sent.info.isText)
+        assertEquals("https://example.com", sent.open().readBytes().decodeToString())
+        app.controller.unselect(sent)
+        activity.newIntent(Intent(share).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse("content://gone/1")))
+        Thread.sleep(300)
+        assertTrue(app.controller.state.value.selected.none { it.info.isText })
+        activity.pause().stop().destroy()
+    }
+
+    @Test fun `the report has the phone and the problem but no names`() {
+        val report = Report.build(app, AppState(Connection.Connected("Ana's phone", "0427"), problem = "WIFI_LOST, receiving"))
+        for (part in listOf(android.os.Build.MODEL, "API ${android.os.Build.VERSION.SDK_INT}", "WIFI_LOST, receiving")) assertTrue(report, part in report)
+        assertFalse(report, "Ana" in report)
+    }
+
     @Test fun `the notification opens the card`() {
         nfcOn()
         shadowOf(app).grantPermissions(*Requirements.toRequest)

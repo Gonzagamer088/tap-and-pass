@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.tapandpass.core.FileInfo
 import com.tapandpass.core.OutgoingFile
+import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
 
@@ -13,6 +14,14 @@ object PickedFiles {
     /** Blocking; returns only the ones that can be read. */
     fun load(context: Context, uris: List<Uri>): List<OutgoingFile> =
         uris.distinct().mapNotNull { uri -> runCatching { load(context.contentResolver, uri) }.getOrNull() }
+
+    /** One that is too long to show goes as a normal file. */
+    fun text(text: String): OutgoingFile {
+        val data = text.toByteArray()
+        return OutgoingFile(FileInfo("Text.txt", data.size.toLong(), if (data.size <= FileInfo.MAX_TEXT) FileInfo.TEXT else "text/plain")) {
+            ByteArrayInputStream(data)
+        }
+    }
 
     private fun load(resolver: ContentResolver, uri: Uri): OutgoingFile? {
         // Another app could "share" a file:// pointing to our private data.

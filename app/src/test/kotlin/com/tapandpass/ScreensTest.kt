@@ -74,6 +74,7 @@ class ScreensTest(private val case: Case) {
         private val files = listOf(
             FileInfo("Mountain holidays with the whole family 2026.mp4", 48_300_000, ""), FileInfo("photo.jpg", 2_450_000, ""), FileInfo("notes.txt", 830, ""),
         )
+        private val text = FileInfo("Text.txt", 35, FileInfo.TEXT)
         private val linked = Connection.Connected("Ana's phone", "0427")
         /** Only while a test runs: Android's classes do not exist when the cases are listed. */
         private fun folder(name: String) = Folder(Uri.EMPTY, name)
@@ -92,8 +93,12 @@ class ScreensTest(private val case: Case) {
             Case("09-sending", AppState(linked, phase = Phase.Transferring(true, files[0].name, 1, 3, 18_000_000, 50_750_830, 9_400_000, true)), null, "Cancel", "cancel"),
             Case("10-received", AppState(linked, phase = Phase.Finished(false, files, Result.Success)), null, "View downloads", "openDownloads"),
             Case("11-error", AppState(phase = Phase.Finished(true, files, Result.Failed(FailReason.NO_SPACE, true)), notice = Notice.Disconnected), null, "Continue", "dismiss"),
-            Case("12-welcome", AppState(), Missing.PERMISSIONS, "Continue", "finishWelcome", options = { Options(name = "Pixel 9") }),
-            Case("13-welcome-folder", AppState(), null, "Use Downloads", "useDownloads", options = { Options(name = "Ana's phone", folder = folder("Holidays"), chooseEach = true) }),
+            Case("16-received-link", AppState(linked, phase = Phase.Finished(false, listOf(text), Result.Success), texts = listOf("Look at this https://example.com/recipe")), null, "Open link", "openLink"),
+            Case("17-lost", AppState(phase = Phase.Finished(false, files, Result.Failed(FailReason.WIFI_LOST, false))), null, "Copy report", "copyReport"),
+            Case("18-connect-failed", AppState(notice = Notice.ConnectFailed), null, "Copy report", "copyReport"),
+            Case("28-card-incoming-text", AppState(linked, phase = Phase.Incoming(listOf(text))), null, "Accept", "accept", true, { Options(chooseEach = true) }),
+            Case("29-card-received-text", AppState(linked, phase = Phase.Finished(false, listOf(text), Result.Success), texts = listOf("The door code is 4182")), null, "Copy", "copyText", true),
+            Case("30-card-connect-failed", AppState(notice = Notice.ConnectFailed), null, "Copy report", "copyReport", true),
             Case("14-received-folder", AppState(linked, phase = Phase.Finished(false, files, Result.Success)), null, "Open folder", "openDownloads", change = { it.copy(saved = listOf(folder("Holidays"))) }),
             Case("15-received-folders", AppState(linked, phase = Phase.Finished(false, files, Result.Success)), null, "Continue", "dismiss", change = { it.copy(saved = listOf(folder("Holidays"), folder("Work"))) }),
             Case("20-card-connecting", AppState(Connection.Connecting), null, "Cancel", "close", true),

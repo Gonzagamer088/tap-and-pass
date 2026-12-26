@@ -53,6 +53,8 @@ class LanguagesTest(private val language: String, private val accept: String) {
             { AppScreen(AppState(phase = Phase.Finished(true, files, Result.Failed(FailReason.WIFI_LOST, true))), null, none) },
             { AppScreen(AppState(), Missing.PERMISSIONS, none) },
             { AppScreen(AppState(), null, none, Options(name = "Pixel 9", folder = Folder(android.net.Uri.EMPTY, "Photos"))) },
+            { PopupScreen(AppState(linked, phase = Phase.Incoming(listOf(FileInfo("Text.txt", 35, FileInfo.TEXT)))), null, none, false) {} },
+            { PopupScreen(AppState(phase = Phase.Finished(false, listOf(FileInfo("Text.txt", 35, FileInfo.TEXT)), Result.Success), texts = listOf("https://example.com")), null, none, false) {} },
             { PopupScreen(AppState(linked, phase = Phase.Incoming(files)), null, none, false, Options(chooseEach = true)) {} },
         )
         var shown by mutableIntStateOf(0)

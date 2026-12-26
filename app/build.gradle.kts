@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.gonzagamer088.tapandpass"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.4.0"
+        versionCode = 8
+        versionName = "1.5.0"
     }
 
     buildTypes {
