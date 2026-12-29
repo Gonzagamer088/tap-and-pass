@@ -10,6 +10,7 @@ No accounts, no pairing, no internet.
 [![Join our Discord](https://img.shields.io/badge/Join_our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/YpknFdmeQA)
 
 [<img src="docs/obtainium.png" height="48" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.gonzagamer088.tapandpass%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FGonzagamer088%2Ftap-and-pass%22%2C%22author%22%3A%22Gonzagamer088%22%2C%22name%22%3A%22Tap%20and%20Pass%22%7D)
+[<img src="docs/uptodown.png" height="48" alt="Get it on Uptodown">](https://tap-and-pass.en.uptodown.com/android)
 [<img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1383670&theme=light&t=1798284700441" height="48" alt="Tap and Pass on Product Hunt">](https://www.producthunt.com/products/tap-and-pass?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-tap-and-pass)
 
 [![Latest release](https://img.shields.io/github/v/release/Gonzagamer088/tap-and-pass)](https://github.com/Gonzagamer088/tap-and-pass/releases/latest)
