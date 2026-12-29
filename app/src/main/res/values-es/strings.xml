@@ -15,8 +15,8 @@
     <string name="remove_file">Quitar %1$s</string>
     <string name="keep_in_background">Seguir en segundo plano</string>
     <string name="home_title">Acerca otro teléfono</string>
-    <string name="home_detail">Junta las partes traseras. Si el otro tiene la app instalada y la pantalla desbloqueada, le aparecerá una tarjeta para conectar.</string>
-    <string name="share_detail">Junta las partes traseras para enviar. Al otro le aparecerá una tarjeta como esta.</string>
+    <string name="home_detail">Junta las partes traseras de ambos teléfonos. Si el otro tiene la app instalada y la pantalla desbloqueada, le aparecerá una tarjeta para conectarse.</string>
+    <string name="share_detail">Junta las partes traseras de ambos teléfonos para enviar. Al otro le aparecerá una tarjeta como esta.</string>
     <string name="connecting_title">Conectando</string>
     <string name="connecting_detail">Ya puedes separar un poco los teléfonos.</string>
     <string name="radio_title">No se puede conectar</string>
@@ -36,7 +36,7 @@
     <string name="bytes_progress">%1$s de %2$s</string>
     <string name="speed">%1$s/s</string>
     <string name="remaining_soon">menos de 1 min</string>
-    <string name="remaining_minutes">unos %1$d min</string>
+    <string name="remaining_minutes">unos %1$d min/s</string>
     <string name="remaining_hours">más de %1$d h</string>
     <string name="bluetooth_only">Solo Bluetooth</string>
     <string name="bluetooth_only_detail">Si no, usa Wi-Fi Direct, más rápido. Necesita el Wi-Fi encendido.</string>
